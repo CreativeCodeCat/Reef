@@ -16,42 +16,71 @@ def process_file(filepath):
     for element in soup(["script", "style", "title", "head"]):
         element.decompose()
 
-    current_section = "Unknown"
     base_name = os.path.basename(filepath).replace('.html', '')
 
-    block_tags = ['p', 'li', 'dd', 'td', 'th', 'div', 'pre', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'tr', 'table', 'dl', 'dt', 'ul', 'ol']
-    
-    # Insert period at the end of block tags to force sentence splitting
+    block_tags = ['p', 'li', 'dd', 'td', 'th', 'div', 'pre', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote']
     for tag in soup.find_all(block_tags):
-        tag.append(" . ")
+        tag.append(" ␀ ")
 
     text = soup.get_text(separator=" ", strip=True)
     text = text.replace('\xa0', ' ')
     text = re.sub(r'\s+', ' ', text)
     
-    sentences = re.split(r'(?<=[.!?])\s+', text)
+    blocks = [b.strip() for b in text.split(' ␀ ') if b.strip()]
     
+    merged_blocks = []
+    i = 0
+    while i < len(blocks):
+        curr = blocks[i]
+        if curr.endswith(':') or curr.endswith(','):
+            merged = [curr]
+            j = i + 1
+            while j < len(blocks):
+                last_block = merged[-1].replace('␀', '').strip()
+                next_block = blocks[j].replace('␀', '').strip()
+                
+                # If we encounter something that ends in a sentence terminator, we append and break
+                if re.search(r'[.?]$', next_block) and not next_block.endswith('!'):
+                    merged.append(blocks[j])
+                    j += 1
+                    break
+                    
+                # If it's the start of a new POSIX sentence
+                if j > i:
+                    if not re.search(r'[.!?:,;]$', last_block) and re.match(r'^[A-Z]', next_block):
+                        if re.search(r'\bshall\b', next_block, re.IGNORECASE):
+                            break
+
+                merged.append(blocks[j])
+                    
+                if j - i > 60:
+                    j += 1
+                    break
+                j += 1
+            curr = " ".join(merged)
+            i = j
+        else:
+            i += 1
+        merged_blocks.append(curr)
+
     seen_texts = set()
-    
-    for sentence in sentences:
-        if re.search(r'\bshall\b', sentence, re.IGNORECASE):
-            # Clean up dangling periods we added
-            sentence = re.sub(r'\s+\.\s*$', '.', sentence)
-            sentence = sentence.strip()
-            
-            # Avoid duplicates within same file
-            nt = normalize(sentence)
-            if nt in seen_texts:
-                continue
-            seen_texts.add(nt)
-            
-            # We don't have accurate section numbers anymore, but we can use base_name.
-            # For V3_chap02 we could parse them out, but it's simpler to just use base_name.
-            requirements.append({
-                "section": base_name.upper(),
-                "text": sentence,
-                "file": base_name
-            })
+
+    for block in merged_blocks:
+        block = block.replace(" ␀ ", " ").replace("␀", "").strip()
+        sentences = re.split(r'(?<=\.)\s+(?=[A-Z])|(?<=\?)\s+(?=[A-Z])', block)
+        for sentence in sentences:
+            if re.search(r'\bshall\b', sentence, re.IGNORECASE):
+                sentence = sentence.strip()
+                
+                nt = normalize(sentence)
+                if nt in seen_texts: continue
+                seen_texts.add(nt)
+                
+                requirements.append({
+                    "section": base_name.upper(),
+                    "text": sentence,
+                    "file": base_name
+                })
 
     return requirements
 
