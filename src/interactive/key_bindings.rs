@@ -1,7 +1,6 @@
 //! The user's key bindings file, run when an interactive shell starts.
 //!
-//! The file is a shell script that calls `bind`, the same way fish runs
-//! `fish_user_key_bindings`:
+//! The file is a shell script that calls `bind`:
 //!
 //! ```text
 //! bind '"\C-x": beginning-of-line'

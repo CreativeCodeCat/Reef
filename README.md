@@ -45,7 +45,7 @@ The line editor is on by default. `set -o emacs` turns it on, and `set +o emacs`
 
 ### Key bindings
 
-Reef reads its key bindings from `$XDG_CONFIG_HOME/reef/key_bindings`, or from `~/.config/reef/key_bindings` when `XDG_CONFIG_HOME` is not set. The file is a shell script that calls `bind`, the same way fish uses its user key bindings file:
+Reef reads its key bindings from `$XDG_CONFIG_HOME/reef/key_bindings`, or from `~/.config/reef/key_bindings` when `XDG_CONFIG_HOME` is not set. The file is a shell script that calls `bind`:
 
 ```sh
 bind '"\C-x": beginning-of-line'
