@@ -3696,3 +3696,21 @@ fn subcommand_is_highlighted_from_the_manifest() {
         String::from_utf8_lossy(&out)
     );
 }
+
+/// `ls -` lists its options from the shipped manifest (no alias in the way).
+#[test]
+fn tab_lists_ls_options_from_the_shipped_manifest() {
+    let Some(mut pty) = spawn_or_skip() else {
+        return;
+    };
+    enable_emacs(&mut pty);
+    pty.send(b"ls -\x09");
+    let out = drain_until_contains(&mut pty, b"-a");
+    pty.send(b"\x03");
+    let _ = pty.exit_and_wait();
+    let text = String::from_utf8_lossy(&out).to_string();
+    assert!(
+        text.contains("--almost-all"),
+        "expected ls options to be listed: {text:?}"
+    );
+}
