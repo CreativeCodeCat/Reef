@@ -143,6 +143,7 @@ pub(super) fn kill(shell: &mut Shell, argv: &[Vec<u8>]) -> Result<BuiltinOutcome
                     .iter()
                     .find(|j| j.children.iter().any(|c| c.pid == pid) || j.last_pid == Some(pid))
                     .and_then(|j| j.pgid)
+                    .or_else(|| shell.untracked_pgid(pid))
                     .map(|pgid| -pgid)
                     .unwrap_or(pid)
             } else {

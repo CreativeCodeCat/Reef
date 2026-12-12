@@ -62,6 +62,10 @@ pub(super) fn execute_list_item(shell: &mut Shell, item: &ListItem) -> Result<i3
             None
         };
         let spawned = spawn_and_or(shell, &item.and_or, stdin_override)?;
+        if !shell.options.monitor {
+            shell.register_untracked_background(spawned.pgid, spawned.children);
+            return Ok(0);
+        }
         let last_pid = spawned.children.last().map(|c| c.pid).unwrap_or(0);
         let description = render_and_or(&item.and_or);
         let id = shell.register_background_job(description.into(), spawned.pgid, spawned.children);
@@ -336,7 +340,7 @@ mod tests {
         });
     }
     #[test]
-    fn background_job_message_interactive() {
+    fn background_job_without_job_control_is_untracked() {
         run_trace(
             trace_entries![
                 open(str("/dev/null"), _, _) -> fd(10),
@@ -352,7 +356,6 @@ mod tests {
                 ],
                 close(fd(10)) -> 0,
                 setpgid(123, 123) -> 0,
-                write(fd(2), bytes(b"[1] 123\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();
@@ -360,6 +363,9 @@ mod tests {
                 let program = parse_test("true &").unwrap();
                 let status = execute_program(&mut shell, &program).unwrap();
                 assert_eq!(status, 0);
+                assert!(shell.jobs.is_empty());
+                assert_eq!(shell.untracked_children.len(), 1);
+                assert_eq!(shell.last_background, Some(123));
             },
         );
     }

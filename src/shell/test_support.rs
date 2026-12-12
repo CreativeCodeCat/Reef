@@ -60,6 +60,7 @@ pub fn test_shell() -> Shell {
         jobs: Vec::new(),
         known_pid_statuses: HashMap::new(),
         known_job_statuses: HashMap::new(),
+        untracked_children: Vec::new(),
         pending_notifications: Vec::new(),
         trap_actions: BTreeMap::new(),
         ignored_on_entry: BTreeSet::new(),

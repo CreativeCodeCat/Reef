@@ -52,6 +52,14 @@ pub(crate) enum ChildWaitResult {
     Interrupted(i32),
 }
 
+/// A child of an asynchronous list started without job control, with the
+/// process group that `kill PID` should signal for it.
+#[derive(Clone)]
+pub(crate) struct UntrackedChild {
+    pub(crate) child: sys::types::ChildHandle,
+    pub(crate) pgid: Option<sys::types::Pid>,
+}
+
 pub(super) fn try_wait_child(pid: sys::types::Pid) -> sys::error::SysResult<Option<WaitOutcome>> {
     match sys::process::wait_pid_job_status(pid) {
         Ok(Some(waited)) => {
@@ -100,7 +108,42 @@ impl Shell {
         id
     }
 
+    /// Records an asynchronous list started without job control. Its
+    /// children are reaped silently and never appear in the jobs table.
+    pub(crate) fn register_untracked_background(
+        &mut self,
+        pgid: Option<sys::types::Pid>,
+        children: Vec<sys::types::ChildHandle>,
+    ) {
+        if let Some(last) = children.last() {
+            self.last_background = Some(last.pid);
+        }
+        self.untracked_children.extend(
+            children
+                .into_iter()
+                .map(|child| UntrackedChild { child, pgid }),
+        );
+    }
+
+    /// The process group of an untracked child, so `kill PID` reaches the
+    /// same processes it reaches for a tracked job.
+    pub(crate) fn untracked_pgid(&self, pid: sys::types::Pid) -> Option<sys::types::Pid> {
+        self.untracked_children
+            .iter()
+            .find(|u| u.child.pid == pid)
+            .and_then(|u| u.pgid)
+    }
+
     pub(crate) fn reap_jobs(&mut self) -> Vec<(usize, ReapedJobState)> {
+        // A forked subshell holds a copy of the job table, but its children
+        // are not its own: waitpid would fail with ECHILD and wrongly mark
+        // every job finished. Only the shell that started the jobs reaps them.
+        if self.in_subshell {
+            return Vec::new();
+        }
+        self.untracked_children
+            .retain(|u| matches!(try_wait_child(u.child.pid), Ok(None)));
+
         let mut finished = Vec::new();
         let mut remaining = Vec::new();
 
@@ -418,6 +461,9 @@ impl Shell {
         let (job_index, child_index) = match self.find_job_child(pid) {
             Some(position) => position,
             None => {
+                if self.untracked_children.iter().any(|u| u.child.pid == pid) {
+                    return self.wait_for_untracked_child(pid);
+                }
                 let msg = ByteWriter::new()
                     .bytes(b"wait: pid ")
                     .i64_val(pid as i64)
@@ -439,11 +485,38 @@ impl Shell {
         }
     }
 
+    /// Waits for an untracked child started without job control, removing
+    /// it from the untracked list once it has exited.
+    fn wait_for_untracked_child(&mut self, pid: sys::types::Pid) -> Result<i32, ShellError> {
+        match self.wait_for_child_interruptible(pid)? {
+            ChildWaitResult::Exited(status) => {
+                self.untracked_children.retain(|u| u.child.pid != pid);
+                Ok(status)
+            }
+            ChildWaitResult::Stopped(sig) => Ok(128 + sig),
+            ChildWaitResult::Interrupted(status) => {
+                self.wait_was_interrupted = true;
+                Ok(status)
+            }
+        }
+    }
+
     pub(crate) fn wait_for_all_jobs(&mut self) -> Result<i32, ShellError> {
         self.wait_was_interrupted = false;
         let ids: Vec<usize> = self.jobs.iter().map(|job| job.id).collect();
         for id in ids {
             let status = self.wait_for_job_operand(id)?;
+            if self.wait_was_interrupted {
+                return Ok(status);
+            }
+        }
+        let pids: Vec<sys::types::Pid> = self
+            .untracked_children
+            .iter()
+            .map(|u| u.child.pid)
+            .collect();
+        for pid in pids {
+            let status = self.wait_for_untracked_child(pid)?;
             if self.wait_was_interrupted {
                 return Ok(status);
             }

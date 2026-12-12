@@ -224,7 +224,7 @@ fn trap_wait_and_job_control_paths_cover_milestone_five() {
     assert_eq!(String::from_utf8_lossy(&wait_unknown.stdout), "127");
 
     let jobs_output = Command::new(reef())
-        .args(["-c", "sleep 0.1 & jobs"])
+        .args(["-c", "set -m; sleep 0.1 & jobs"])
         .output()
         .expect("run reef");
     assert!(jobs_output.status.success());
@@ -330,7 +330,7 @@ fn cd_dash_and_jobs_p_follow_milestone_six_paths() {
 
     let original = std::env::current_dir().expect("cwd");
     let script = format!(
-        "cd '{}'; cd - >/dev/null; printf 'pwd:%s\\nold:%s\\n' \"$PWD\" \"$OLDPWD\"; sleep 0.1 & jobs -p",
+        "cd '{}'; cd - >/dev/null; printf 'pwd:%s\\nold:%s\\n' \"$PWD\" \"$OLDPWD\"; set -m; sleep 0.1 & jobs -p",
         target.display(),
     );
     let output = Command::new(reef())

@@ -82,6 +82,10 @@ pub(crate) struct Shell {
     pub(crate) jobs: Vec<Job>,
     pub(crate) known_pid_statuses: HashMap<sys::types::Pid, i32>,
     pub(crate) known_job_statuses: HashMap<usize, i32>,
+    /// Asynchronous children started while job control (`set -m`) is off.
+    /// They are never listed by `jobs` and produce no notifications; they
+    /// are only reaped so they do not linger as zombies.
+    pub(crate) untracked_children: Vec<crate::shell::jobs::UntrackedChild>,
     /// Pre-formatted job-status notification messages whose printing
     /// has been deferred to the next prompt. Populated by
     /// [`crate::interactive::notify::stash_or_print_notifications`]

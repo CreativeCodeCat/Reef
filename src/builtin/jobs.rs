@@ -300,7 +300,12 @@ pub(super) fn resolve_job_id(shell: &Shell, operand: Option<&[u8]>) -> Option<us
 
 pub(super) fn parse_wait_operand(operand: &[u8], shell: &Shell) -> Result<WaitOperand, Vec<u8>> {
     if operand.first() == Some(&b'%') {
+        // A job that finished and was already announced has left the table,
+        // but its exit status is kept until it is waited for.
+        let by_number =
+            parse_usize(&operand[1..]).filter(|n| shell.known_job_statuses.contains_key(n));
         return resolve_job_id(shell, Some(operand))
+            .or(by_number)
             .map(WaitOperand::Job)
             .ok_or_else(|| {
                 ByteWriter::new()
