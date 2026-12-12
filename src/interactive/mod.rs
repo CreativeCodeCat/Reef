@@ -22,6 +22,18 @@ fn remove_file_bytes(path: &[u8]) {
     let _ = sys::fs::unlink(path);
 }
 
+/// The password prompt sudo shows. `%p` is the user name.
+const SUDO_PROMPT: &str = "\x1b[91;1m[sudo]\x1b[m \x1b[97;1m%p\x1b[m \x1b[94;1m\u{276F}\x1b[92;1m\u{276F}\x1b[95;1m\u{276F}\x1b[93;1m\u{276F}\x1b[96;1m\u{276F}\x1b[m ";
+
+/// Exports `SUDO_PROMPT` for the commands the shell runs, unless the shell
+/// already has a value for it from the environment or a startup file.
+fn set_sudo_prompt(shell: &mut Shell) {
+    if shell.get_var(b"SUDO_PROMPT").is_none() {
+        let _ = shell.set_var(b"SUDO_PROMPT", SUDO_PROMPT.as_bytes());
+        shell.mark_exported(b"SUDO_PROMPT");
+    }
+}
+
 pub(crate) fn run(shell: &mut Shell) -> Result<i32, ShellError> {
     sys::fd_io::ensure_blocking_read_fd(sys::constants::STDIN_FILENO)
         .map_err(|e| shell.diagnostic_syserr(1, &e))?;
@@ -34,6 +46,7 @@ pub(crate) fn run(shell: &mut Shell) -> Result<i32, ShellError> {
     // The prompt file can set `PS1`, which turns the built-in prompt off.
     user_config::load(shell, b"prompt");
     shell.reef_prompt = true;
+    set_sudo_prompt(shell);
     shell.highlight_commands = true;
     repl::run_loop(shell)
 }
