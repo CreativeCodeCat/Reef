@@ -47,6 +47,9 @@ pub(crate) fn run(shell: &mut Shell) -> Result<i32, ShellError> {
     // `HISTSIZE` is already in effect.
     history::load_history(shell);
     key_bindings::load_user_file(shell);
+    // Extra files under `conf.d` run before the prompt and style files, so
+    // those two still win over any setting in `conf.d`.
+    user_config::load_conf_d(shell);
     // The prompt file can turn the built-in prompt on with `REEF_PROMPT=reef`.
     // Without it, and with `PS1` left at its POSIX default, the prompt is `$ `.
     user_config::load(shell, b"prompt");

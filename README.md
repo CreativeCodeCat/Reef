@@ -158,6 +158,16 @@ fi
 
 Setuid and setgid shells do not read the startup files, but they still export `REEF_VERSION`.
 
+Reef's own user files are under `$XDG_CONFIG_HOME/reef/` (or `~/.config/reef/`). After the `key_bindings` file, Reef sources every `*.reef` file in its `conf.d/` directory, in name order. Files whose names start with a dot are skipped. Use `conf.d` for environment variables, aliases, and functions:
+
+```sh
+# ~/.config/reef/conf.d/10-env.reef
+export EDITOR=vim
+alias ll='ls -l'
+```
+
+`conf.d` runs before the `prompt` and `style` files, so those still win over it. It runs in interactive shells only.
+
 ## Repository layout
 
 - `src/main.rs`, `src/lib.rs`: command-line entry point and crate root

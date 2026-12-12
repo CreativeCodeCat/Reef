@@ -50,9 +50,66 @@ pub(crate) fn load(shell: &mut Shell, name: &[u8]) {
     let _ = shell.run_source(&path, &source);
 }
 
+/// Runs every `*.reef` file in the `conf.d` directory under the configuration
+/// directory, in name order. Files whose names start with a dot are skipped.
+/// Use it for environment variables, aliases, and functions.
+pub(crate) fn load_conf_d(shell: &mut Shell) {
+    let Some(dir) = path_from(
+        b"conf.d",
+        shell.get_var(b"XDG_CONFIG_HOME"),
+        shell.get_var(b"HOME"),
+    ) else {
+        return;
+    };
+    let Ok(c_dir) = crate::bstr::to_cstring(&dir) else {
+        return;
+    };
+    let Ok(entries) = sys::fs::read_dir_entries_cstr(c_dir.as_c_str()) else {
+        return;
+    };
+    let names = conf_d_names(entries.iter().map(|entry| entry.as_bytes()));
+    for name in names {
+        let path = join(&dir, &name);
+        if !sys::fs::is_regular_file(&path) {
+            continue;
+        }
+        let Ok(source) = sys::fs::read_file(&path) else {
+            continue;
+        };
+        let _ = shell.run_source(&path, &source);
+    }
+}
+
+/// The file names to run from a `conf.d` listing: those ending in `.reef` and
+/// not starting with a dot, sorted by name.
+fn conf_d_names<'a>(entries: impl Iterator<Item = &'a [u8]>) -> Vec<Vec<u8>> {
+    let mut names: Vec<Vec<u8>> = entries
+        .filter(|name| name.ends_with(b".reef") && !name.starts_with(b"."))
+        .map(<[u8]>::to_vec)
+        .collect();
+    names.sort();
+    names
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn conf_d_runs_shell_files_in_name_order() {
+        let entries: [&[u8]; 6] = [
+            b"20-alias.reef",
+            b"10-env.reef",
+            b"notes.txt",
+            b".hidden.reef",
+            b".",
+            b"..",
+        ];
+        assert_eq!(
+            conf_d_names(entries.into_iter()),
+            vec![b"10-env.reef".to_vec(), b"20-alias.reef".to_vec()]
+        );
+    }
 
     #[test]
     fn xdg_config_home_wins_when_set() {

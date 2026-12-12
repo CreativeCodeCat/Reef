@@ -3486,6 +3486,46 @@ fn finished_commands_are_recorded_with_status() {
     assert!(!fields[4].is_empty(), "session is recorded");
 }
 
+/// A `*.reef` file in `conf.d` sets environment variables and aliases for the
+/// interactive shell, and files whose names start with a dot are ignored.
+#[test]
+fn conf_d_files_set_environment_and_aliases() {
+    use std::fs;
+    let config = format!("/tmp/reef-conf-d-{}", std::process::id());
+    let _ = fs::remove_dir_all(&config);
+    fs::create_dir_all(format!("{config}/reef/conf.d")).expect("mkdir");
+    fs::write(
+        format!("{config}/reef/conf.d/10-env.reef"),
+        b"export REEFCONFVAR=fromconfd\nalias reefgreet='printf CONFALIAS'\n",
+    )
+    .expect("write env file");
+    fs::write(
+        format!("{config}/reef/conf.d/.ignored.reef"),
+        b"export REEFIGNORED=yes\n",
+    )
+    .expect("write hidden file");
+    let Some(mut pty) = spawn_reef_pty(&[("XDG_CONFIG_HOME", config.as_str())]) else {
+        let _ = fs::remove_dir_all(&config);
+        return;
+    };
+    enable_emacs(&mut pty);
+    pty.send(b"printf '[%s]' $REEFCONFVAR \"$REEFIGNORED\"\n");
+    let out = drain_until_contains(&mut pty, b"[fromconfd]");
+    pty.send(b"reefgreet\n");
+    let out2 = drain_until_contains(&mut pty, b"CONFALIAS");
+    let _ = pty.exit_and_wait();
+    let _ = fs::remove_dir_all(&config);
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out),
+        String::from_utf8_lossy(&out2)
+    );
+    assert!(
+        text.contains("[fromconfd][]") && text.contains("CONFALIAS"),
+        "expected conf.d variable and alias, and no dot file: {text:?}"
+    );
+}
+
 /// Tab on a complete command name that has subcommands completes it with
 /// a space and lists the subcommands at once, with no second Tab.
 #[test]
