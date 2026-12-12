@@ -433,6 +433,12 @@ impl Shell {
             }
         }
         self.lineno = saved_lineno;
+        if self.source_depth == 0
+            && self.function_depth == 0
+            && matches!(self.pending_control, Some(PendingControl::Abort))
+        {
+            self.pending_control = None;
+        }
         if let Some(PendingControl::Return(rs)) = self.pending_control.take() {
             if self.source_depth > 0 && self.function_depth == 0 {
                 return Ok(rs);

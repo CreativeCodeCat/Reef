@@ -23,6 +23,9 @@ pub(crate) enum PendingControl {
     Return(i32),
     Break(usize),
     Continue(usize),
+    /// An interactive shell's special built-in failed: the command in
+    /// which the error occurred is abandoned, but the shell keeps running.
+    Abort,
 }
 
 /// A stable anchor for a shell-function body. Holders of

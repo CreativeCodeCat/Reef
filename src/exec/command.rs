@@ -134,7 +134,7 @@ pub(super) fn execute_loop(
             let condition_status = execute_nested_program(shell, &loop_command.condition)?;
             shell.errexit_suppressed = saved_suppressed;
             match shell.pending_control {
-                Some(PendingControl::Return(_)) => break,
+                Some(PendingControl::Return(_) | PendingControl::Abort) => break,
                 Some(PendingControl::Break(levels)) => {
                     if levels > 1 {
                         shell.pending_control = Some(PendingControl::Break(levels - 1));
@@ -165,7 +165,7 @@ pub(super) fn execute_loop(
                 break;
             }
             match shell.pending_control {
-                Some(PendingControl::Return(_)) => break,
+                Some(PendingControl::Return(_) | PendingControl::Abort) => break,
                 Some(PendingControl::Break(levels)) => {
                     if levels > 1 {
                         shell.pending_control = Some(PendingControl::Break(levels - 1));
@@ -213,7 +213,7 @@ pub(super) fn execute_for(shell: &mut Shell, for_command: &ForCommand) -> Result
                 break;
             }
             match shell.pending_control {
-                Some(PendingControl::Return(_)) => break,
+                Some(PendingControl::Return(_) | PendingControl::Abort) => break,
                 Some(PendingControl::Break(levels)) => {
                     if levels > 1 {
                         shell.pending_control = Some(PendingControl::Break(levels - 1));

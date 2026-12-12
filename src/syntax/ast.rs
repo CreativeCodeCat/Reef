@@ -568,24 +568,15 @@ impl<'a> Parser<'a> {
             | Token::AndIf
             | Token::RParen => Err(self.error(b"expected command")),
             _ => {
+                // A reserved word such as `fi` or `done` is not a command
+                // where a command is expected; POSIX makes it a syntax
+                // error, so the whole command line is rejected before any
+                // of it runs.
                 let name: Vec<u8> = self.peek_token()?.display_name().to_vec();
-                self.advance_token();
-                // Keyword-as-command recovery: `display_name()` returns a
-                // pure literal reserved-word byte string (`fi`, `then`,
-                // `!`, `{`, ...) with no quoting, expansion, or glob
-                // metacharacters, so a single `WordPart::Literal` spanning
-                // the whole raw faithfully represents it. Emitting it
-                // keeps every Word in the AST satisfying the invariant
-                // that `parts` is non-empty when `raw` is non-empty.
-                let parts: Vec<WordPart> = vec![WordPart::Literal {
-                    start: 0,
-                    end: name.len(),
-                    has_glob: false,
-                    newlines: 0,
-                    assignment: false,
-                }];
-                self.parse_simple_command_with_first_word(name, parts, line)
-                    .map(Command::Simple)
+                let mut message = b"syntax error near unexpected token `".to_vec();
+                message.extend_from_slice(&name);
+                message.push(b'\'');
+                Err(self.error(&message))
             }
         }
     }
@@ -1303,9 +1294,14 @@ mod tests {
                     && &*redirections[0].target.raw == b"out"
         ));
 
-        let not_a_group = parse_test("{echo hi; }").expect("parse brace word");
+        // `{echo` is an ordinary word, but the `}` that follows `;` is a
+        // reserved word in command position with no group to close, so
+        // the line is a syntax error (as in bash).
+        assert!(parse_test("{echo hi; }").is_err());
+        assert!(parse_test("fi; echo after").is_err());
+        let brace_word = parse_test("{echo hi").expect("parse brace word");
         assert!(matches!(
-            &not_a_group.items[0].and_or.first.commands[0],
+            &brace_word.items[0].and_or.first.commands[0],
             Command::Simple(simple) if &*simple.words[0].raw == b"{echo"
         ));
 

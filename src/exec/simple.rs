@@ -450,7 +450,11 @@ fn execute_simple_with_scratch(
             Ok(BuiltinResult::UtilityError(status)) if !shell.interactive => {
                 Err(ShellError::Status(status))
             }
-            Ok(BuiltinResult::Status(status) | BuiltinResult::UtilityError(status)) => Ok(status),
+            Ok(BuiltinResult::UtilityError(status)) => {
+                shell.pending_control = Some(PendingControl::Abort);
+                Ok(status)
+            }
+            Ok(BuiltinResult::Status(status)) => Ok(status),
             Err(error) => Err(error),
         };
     }
