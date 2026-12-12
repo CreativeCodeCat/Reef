@@ -755,6 +755,7 @@ Options:
   +o option          disable a named option
   -<letters>         set shell options (see `set`)
   --help             show this help and exit
+  --version          show the version and exit
 ";
 
 pub(super) fn parse_options(args: &[Vec<u8>]) -> Result<ShellOptions, ShellError> {
@@ -764,6 +765,15 @@ pub(super) fn parse_options(args: &[Vec<u8>]) -> Result<ShellOptions, ShellError
     while let Some(arg) = args.get(index) {
         if arg == b"--help" {
             let _ = sys::fd_io::write_all_fd(sys::constants::STDOUT_FILENO, USAGE);
+            return Err(ShellError::Status(0));
+        }
+        if arg == b"--version" {
+            let line = ByteWriter::new()
+                .bytes(b"reef ")
+                .bytes(env!("CARGO_PKG_VERSION").as_bytes())
+                .byte(b'\n')
+                .finish();
+            let _ = sys::fd_io::write_all_fd(sys::constants::STDOUT_FILENO, &line);
             return Err(ShellError::Status(0));
         }
         if arg == b"-c" {

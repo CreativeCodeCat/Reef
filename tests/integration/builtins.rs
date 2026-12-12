@@ -1231,3 +1231,15 @@ fn help_option_prints_usage_and_exits_zero() {
     assert!(stdout.starts_with("Usage: reef"));
     assert!(stdout.contains("--help"));
 }
+
+#[test]
+fn version_option_prints_package_version_and_exits_zero() {
+    let output = Command::new(reef())
+        .arg("--version")
+        .output()
+        .expect("run reef --version");
+    assert_eq!(output.status.code(), Some(0));
+    assert!(output.stderr.is_empty());
+    let expected = format!("reef {}\n", env!("CARGO_PKG_VERSION"));
+    assert_eq!(String::from_utf8_lossy(&output.stdout), expected);
+}
