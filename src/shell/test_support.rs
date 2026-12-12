@@ -34,8 +34,10 @@ pub fn test_shell() -> Shell {
     // tests that specifically want emacs behavior can still flip it
     // on via `shell.options.set_named_option(b"emacs", true)` or by
     // instantiating the `line_editor` reader directly.
-    let mut options = ShellOptions::default();
-    options.emacs_mode = false;
+    let options = ShellOptions {
+        emacs_mode: false,
+        ..ShellOptions::default()
+    };
     Shell {
         highlight_commands: false,
         options,

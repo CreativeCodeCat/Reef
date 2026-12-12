@@ -123,9 +123,7 @@ pub(crate) fn is_special_builtin(name: &[u8]) -> bool {
 /// `argv[0]` memo on `SimpleCommand`.
 #[inline]
 pub(crate) fn lookup(name: &[u8]) -> Option<&'static BuiltinEntry> {
-    let Some(&first) = name.first() else {
-        return None;
-    };
+    let &first = name.first()?;
     let bucket: &'static [BuiltinEntry] = match first {
         b'.' => BUILTINS_DOT,
         b':' => BUILTINS_COLON,

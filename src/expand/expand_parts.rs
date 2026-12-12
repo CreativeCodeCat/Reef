@@ -558,13 +558,7 @@ fn lookup_braced_param<'a, C: Context>(
             lookup_param_cached(ctx, cache, name)
         }
         BracedName::Positional { index, .. } => ctx.positional_param(*index as usize),
-        BracedName::Special { ch, .. } => {
-            if *ch == b'#' {
-                ctx.special_param(*ch)
-            } else {
-                ctx.special_param(*ch)
-            }
-        }
+        BracedName::Special { ch, .. } => ctx.special_param(*ch),
     }
 }
 
@@ -573,6 +567,7 @@ fn braced_name_bytes<'a>(raw: &'a [u8], braced_name: &BracedName) -> &'a [u8] {
     &raw[start..end]
 }
 
+#[allow(clippy::too_many_arguments)]
 fn expand_braced<C: Context>(
     ctx: &mut C,
     raw: &[u8],

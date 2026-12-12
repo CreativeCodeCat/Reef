@@ -75,7 +75,7 @@ pub(crate) enum Command {
     Undo,
     Abort,
     SendSigint,
-    EditAndExecuteCommand,
+    EditAndExecute,
 }
 
 impl Command {
@@ -123,7 +123,7 @@ impl Command {
             Self::Undo => b"undo",
             Self::Abort => b"abort",
             Self::SendSigint => b"send-sigint",
-            Self::EditAndExecuteCommand => b"edit-and-execute-command",
+            Self::EditAndExecute => b"edit-and-execute-command",
         }
     }
 
@@ -151,7 +151,7 @@ pub(crate) const ALL_FUNCTIONS: &[Command] = &[
     Command::DeleteChar,
     Command::DowncaseWord,
     Command::DownLineOrHistory,
-    Command::EditAndExecuteCommand,
+    Command::EditAndExecute,
     Command::EndOfHistory,
     Command::EndOfLine,
     Command::ForwardChar,

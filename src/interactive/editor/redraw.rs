@@ -1125,17 +1125,9 @@ pub(crate) fn redraw(
     prompt: &[u8],
     ps2: &[u8],
 ) {
-    redraw_internal(
-        anchor,
-        line,
-        cursor,
-        prompt,
-        ps2,
-        |b| write_bytes(b),
-        |b| {
-            let _ = sys::fd_io::write_all_fd(sys::constants::STDERR_FILENO, b);
-        },
-    );
+    redraw_internal(anchor, line, cursor, prompt, ps2, write_bytes, |b| {
+        let _ = sys::fd_io::write_all_fd(sys::constants::STDERR_FILENO, b);
+    });
 }
 
 #[cfg(test)]
@@ -1269,7 +1261,7 @@ mod tests {
 
             // Each flag is one cluster of exactly two regional indicators.
             let flags = "🇺🇸🇬🇧".as_bytes();
-            let us_len = "🇺🇸".as_bytes().len();
+            let us_len = "🇺🇸".len();
             assert_eq!(grapheme_len_at(flags, 0), us_len);
             assert_eq!(grapheme_len_at(flags, us_len), flags.len() - us_len);
             assert_eq!(prev_grapheme_start(flags, flags.len()), us_len);

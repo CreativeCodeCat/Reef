@@ -47,69 +47,6 @@ impl Clone for BytesPool {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn bytes_pool_take_and_recycle_reuses_buffer() {
-        let mut pool = BytesPool::new();
-        let mut buf = pool.take();
-        assert!(buf.is_empty());
-        buf.extend_from_slice(b"hello world");
-        let cap_before = buf.capacity();
-        pool.recycle(buf);
-        let buf2 = pool.take();
-        assert!(buf2.is_empty());
-        assert!(buf2.capacity() >= cap_before);
-    }
-
-    #[test]
-    fn bytes_pool_respects_cap() {
-        let mut pool = BytesPool::new();
-        for _ in 0..BytesPool::MAX_POOLED + 16 {
-            pool.recycle(Vec::with_capacity(8));
-        }
-        assert_eq!(pool.bufs.len(), BytesPool::MAX_POOLED);
-    }
-
-    #[test]
-    fn bytes_pool_recycle_clears_content() {
-        let mut pool = BytesPool::new();
-        let mut buf = Vec::new();
-        buf.extend_from_slice(b"secret");
-        pool.recycle(buf);
-        let buf2 = pool.take();
-        assert!(buf2.is_empty(), "recycled buffer must be cleared");
-    }
-
-    #[test]
-    fn exec_scratch_clear_into_pool_recycles_buffers() {
-        let mut pool = BytesPool::new();
-        let mut scratch = ExecScratch::default();
-        scratch.argv.push(b"hello".to_vec());
-        scratch.argv.push(b"world".to_vec());
-        scratch.assignments.push((b"FOO".to_vec(), b"bar".to_vec()));
-        scratch.clear_into_pool(&mut pool);
-        assert!(scratch.argv.is_empty());
-        assert!(scratch.assignments.is_empty());
-        // argv: 2 bufs; assignments: 2 bufs (name + value).
-        assert_eq!(pool.bufs.len(), 4);
-    }
-
-    #[test]
-    fn exec_scratch_pool_take_and_push_reuses_outer_capacity() {
-        let mut pool = ExecScratchPool::new();
-        let mut s = pool.take();
-        s.argv.reserve(16);
-        let cap = s.argv.capacity();
-        s.clear();
-        pool.push_cleared(s);
-        let s2 = pool.take();
-        assert!(s2.argv.capacity() >= cap);
-    }
-}
-
 /// Per-`execute_simple` scratch buffers used to build the expanded
 /// argv / assignments / redirections without freshly allocating the
 /// outer `Vec`s on every call. The buffers are owned by the
@@ -228,5 +165,68 @@ impl ExecScratchPool {
         if self.free.len() < Self::MAX_POOLED {
             self.free.push(s);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bytes_pool_take_and_recycle_reuses_buffer() {
+        let mut pool = BytesPool::new();
+        let mut buf = pool.take();
+        assert!(buf.is_empty());
+        buf.extend_from_slice(b"hello world");
+        let cap_before = buf.capacity();
+        pool.recycle(buf);
+        let buf2 = pool.take();
+        assert!(buf2.is_empty());
+        assert!(buf2.capacity() >= cap_before);
+    }
+
+    #[test]
+    fn bytes_pool_respects_cap() {
+        let mut pool = BytesPool::new();
+        for _ in 0..BytesPool::MAX_POOLED + 16 {
+            pool.recycle(Vec::with_capacity(8));
+        }
+        assert_eq!(pool.bufs.len(), BytesPool::MAX_POOLED);
+    }
+
+    #[test]
+    fn bytes_pool_recycle_clears_content() {
+        let mut pool = BytesPool::new();
+        let mut buf = Vec::new();
+        buf.extend_from_slice(b"secret");
+        pool.recycle(buf);
+        let buf2 = pool.take();
+        assert!(buf2.is_empty(), "recycled buffer must be cleared");
+    }
+
+    #[test]
+    fn exec_scratch_clear_into_pool_recycles_buffers() {
+        let mut pool = BytesPool::new();
+        let mut scratch = ExecScratch::default();
+        scratch.argv.push(b"hello".to_vec());
+        scratch.argv.push(b"world".to_vec());
+        scratch.assignments.push((b"FOO".to_vec(), b"bar".to_vec()));
+        scratch.clear_into_pool(&mut pool);
+        assert!(scratch.argv.is_empty());
+        assert!(scratch.assignments.is_empty());
+        // argv: 2 bufs; assignments: 2 bufs (name + value).
+        assert_eq!(pool.bufs.len(), 4);
+    }
+
+    #[test]
+    fn exec_scratch_pool_take_and_push_reuses_outer_capacity() {
+        let mut pool = ExecScratchPool::new();
+        let mut s = pool.take();
+        s.argv.reserve(16);
+        let cap = s.argv.capacity();
+        s.clear();
+        pool.push_cleared(s);
+        let s2 = pool.take();
+        assert!(s2.argv.capacity() >= cap);
     }
 }

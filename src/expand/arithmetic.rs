@@ -575,7 +575,7 @@ mod tests {
             "`x = 7` must resolve to 7",
         );
         assert_eq!(
-            ctx.env.get(&b"x".to_vec()).map(|v| v.as_slice()),
+            ctx.env.get(b"x".as_slice()).map(|v| v.as_slice()),
             Some(b"7".as_ref()),
             "plain `=` must persist the rhs bytes into the variable",
         );
@@ -586,7 +586,7 @@ mod tests {
             "`x += 4` must add to the stored value",
         );
         assert_eq!(
-            ctx.env.get(&b"x".to_vec()).map(|v| v.as_slice()),
+            ctx.env.get(b"x".as_slice()).map(|v| v.as_slice()),
             Some(b"11".as_ref()),
             "compound assign must persist the folded value",
         );
@@ -605,12 +605,12 @@ mod tests {
             eval_arithmetic(&mut ctx, b"1 ? (a = 5) : (b = 9)").expect("ternary with assign");
         assert_eq!(value, 5);
         assert_eq!(
-            ctx.env.get(&b"a".to_vec()).map(|v| v.as_slice()),
+            ctx.env.get(b"a".as_slice()).map(|v| v.as_slice()),
             Some(b"5".as_ref()),
             "taken ternary branch must persist its assignment",
         );
         assert!(
-            !ctx.env.contains_key(&b"b".to_vec()),
+            !ctx.env.contains_key(b"b".as_slice()),
             "not-taken ternary branch must NOT persist its assignment",
         );
     }
@@ -630,7 +630,7 @@ mod tests {
         );
         assert_eq!(eval_arithmetic(&mut ctx, b"a == 2").expect("equality"), 0,);
         assert_eq!(
-            ctx.env.get(&b"a".to_vec()).map(|v| v.as_slice()),
+            ctx.env.get(b"a".as_slice()).map(|v| v.as_slice()),
             Some(b"1".as_ref()),
             "equality must not mutate the operand",
         );

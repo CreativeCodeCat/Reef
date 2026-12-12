@@ -355,9 +355,11 @@ mod tests {
 
     #[test]
     fn reportable_options_includes_new_options() {
-        let mut opts = ShellOptions::default();
-        opts.errexit = true;
-        opts.xtrace = true;
+        let opts = ShellOptions {
+            errexit: true,
+            xtrace: true,
+            ..ShellOptions::default()
+        };
         let reported = opts.reportable_options();
         let names: Vec<&[u8]> = reported.iter().map(|(n, _)| *n).collect();
         assert!(names.contains(&b"errexit".as_slice()));

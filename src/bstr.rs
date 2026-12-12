@@ -1,13 +1,13 @@
-/// Byte-string utilities for POSIX shell data.
-///
-/// POSIX shells must handle arbitrary byte sequences (0x01-0xFF) in
-/// filenames, variable values, and command output. Rust's `String`/`str`
-/// enforce UTF-8, which silently corrupts non-UTF-8 data. This module
-/// provides thin helpers over `[u8]`/`Vec<u8>` for the shell's internal
-/// string representation.
-///
-/// This module intentionally avoids `std::fmt`, `String`, `str`, `char`,
-/// `Display`, `format!`, `write!`, and all UTF-8 types.
+//! Byte-string utilities for POSIX shell data.
+//!
+//! POSIX shells must handle arbitrary byte sequences (0x01-0xFF) in
+//! filenames, variable values, and command output. Rust's `String`/`str`
+//! enforce UTF-8, which silently corrupts non-UTF-8 data. This module
+//! provides thin helpers over `[u8]`/`Vec<u8>` for the shell's internal
+//! string representation.
+//!
+//! This module intentionally avoids `std::fmt`, `String`, `str`, `char`,
+//! `Display`, `format!`, `write!`, and all UTF-8 types.
 
 /// Owned byte string (analogous to `String`).
 pub(crate) type BString = Vec<u8>;

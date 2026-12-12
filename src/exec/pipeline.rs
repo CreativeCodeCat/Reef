@@ -373,9 +373,7 @@ pub(super) fn wait_for_external_child(
 }
 
 pub(super) fn handoff_foreground(pgid: Option<sys::types::Pid>) -> Option<sys::types::Pid> {
-    let Some(pgid) = pgid else {
-        return None;
-    };
+    let pgid = pgid?;
     if !(sys::tty::is_interactive_fd(sys::constants::STDIN_FILENO)
         && sys::tty::is_interactive_fd(sys::constants::STDERR_FILENO))
     {

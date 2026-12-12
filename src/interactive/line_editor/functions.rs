@@ -167,7 +167,7 @@ pub(crate) fn apply(
             // before we arrive here.
         }
         Command::YankLastArg => do_yank_last_arg(shell, state, &mut out),
-        Command::EditAndExecuteCommand => {
+        Command::EditAndExecute => {
             let tmp_path = editor_temp_path();
             if let Ok(fd) = sys::fs::open_file(
                 &tmp_path,
@@ -1250,9 +1250,7 @@ fn list_candidates(cands: &[Candidate]) {
             let is_last_on_row = c + 1 == cols || (c + 1) * rows + r >= cands.len();
             if !is_last_on_row {
                 let pad = cell - display_width(&entry.display);
-                for _ in 0..pad {
-                    buf.push(b' ');
-                }
+                buf.resize(buf.len() + pad, b' ');
             }
         }
         buf.extend_from_slice(b"\r\n");
@@ -1364,10 +1362,10 @@ fn command_candidates(shell: &Shell, prefix: &[u8]) -> Vec<Candidate> {
     for name in crate::builtin::all_builtin_names() {
         push(&mut out_cands, &mut seen, name.to_vec());
     }
-    for (name, _) in shell.aliases().iter() {
+    for name in shell.aliases().keys() {
         push(&mut out_cands, &mut seen, name.to_vec());
     }
-    for (name, _) in shell.functions().iter() {
+    for name in shell.functions().keys() {
         push(&mut out_cands, &mut seen, name.to_vec());
     }
 
@@ -3053,7 +3051,7 @@ mod tests {
 
     #[test]
     fn apply_edit_and_execute_records_tmp_path() {
-        // `EditAndExecuteCommand` opens `/tmp/reef-edit-<pid>`, writes
+        // `EditAndExecute` opens `/tmp/reef-edit-<pid>`, writes
         // the current buffer followed by `\n`, closes the fd, and
         // surfaces the path back to the outer loop via
         // `out.edit_and_execute`. We trace every syscall so the test
@@ -3072,7 +3070,7 @@ mod tests {
                 let mut shell = test_shell();
                 let mut state = EditState::new(0x7f);
                 state.buf = b"hello".to_vec();
-                let out = apply(&mut shell, &mut state, Command::EditAndExecuteCommand, 0);
+                let out = apply(&mut shell, &mut state, Command::EditAndExecute, 0);
                 assert_eq!(
                     out.edit_and_execute.as_deref(),
                     Some(&b"/tmp/reef-edit-7777"[..])
@@ -3098,7 +3096,7 @@ mod tests {
             || {
                 let mut shell = test_shell();
                 let mut state = EditState::new(0x7f);
-                let out = apply(&mut shell, &mut state, Command::EditAndExecuteCommand, 0);
+                let out = apply(&mut shell, &mut state, Command::EditAndExecute, 0);
                 assert_eq!(
                     out.edit_and_execute.as_deref(),
                     Some(&b"/tmp/reef-edit-4321"[..])

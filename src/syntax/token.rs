@@ -3721,23 +3721,22 @@ mod tests {
         // statement is "no ProcSubstitution leaks past the
         // backslash."
         let result = parse_with_procsub(b"echo \\<text\n");
-        if let Ok(prog) = result {
-            if let crate::syntax::ast::Command::Simple(simple) =
+        if let Ok(prog) = result
+            && let crate::syntax::ast::Command::Simple(simple) =
                 &prog.items[0].and_or.first.commands[0]
-            {
-                for word in &simple.words {
-                    for part in &word.parts {
-                        assert!(
-                            !matches!(
-                                part,
-                                WordPart::Expansion {
-                                    kind: ExpansionKind::ProcSubstitution { .. },
-                                    ..
-                                }
-                            ),
-                            "backslash-escaped `<` must not produce procsub",
-                        );
-                    }
+        {
+            for word in &simple.words {
+                for part in &word.parts {
+                    assert!(
+                        !matches!(
+                            part,
+                            WordPart::Expansion {
+                                kind: ExpansionKind::ProcSubstitution { .. },
+                                ..
+                            }
+                        ),
+                        "backslash-escaped `<` must not produce procsub",
+                    );
                 }
             }
         }

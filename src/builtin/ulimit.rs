@@ -153,7 +153,7 @@ mod tests {
 
     #[test]
     fn ulimit_resource_for_option_covers_all_and_unknown() {
-        for ch in [b'c', b'd', b'f', b'n', b's', b't'] {
+        for ch in *b"cdfnst" {
             assert!(ulimit_resource_for_option(ch).is_some());
         }
         // `-v` (`RLIMIT_AS`) is portable but optional: on OpenBSD the

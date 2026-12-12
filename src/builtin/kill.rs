@@ -120,11 +120,10 @@ pub(super) fn kill(shell: &mut Shell, argv: &[Vec<u8>]) -> Result<BuiltinOutcome
                         // delivered — either the user's own SIGCONT, or the
                         // auto-follow-up above. A user-requested stop signal
                         // against an already-stopped job leaves state as-is.
-                        if (user_sent_cont || auto_cont) && resolved_id.is_some() {
-                            let id = resolved_id.unwrap();
-                            if let Some(j) = shell.jobs.iter_mut().find(|j| j.id == id) {
-                                j.state = crate::shell::jobs::JobState::Running;
-                            }
+                        if let Some(id) = resolved_id.filter(|_| user_sent_cont || auto_cont)
+                            && let Some(j) = shell.jobs.iter_mut().find(|j| j.id == id)
+                        {
+                            j.state = crate::shell::jobs::JobState::Running;
                         }
                     }
                 }

@@ -14,16 +14,16 @@ pub(super) trait RedirectionRef {
 
 #[derive(Debug)]
 pub(super) enum ChildFdAction {
-    DupRawFd {
+    DupRaw {
         fd: i32,
         target_fd: i32,
         close_source: bool,
     },
-    DupFd {
+    Dup {
         source_fd: i32,
         target_fd: i32,
     },
-    CloseFd {
+    Close {
         target_fd: i32,
     },
 }
@@ -54,7 +54,7 @@ impl ShellRedirectionGuard {
 
 pub(super) fn close_parent_redirection_fds(prepared_redirections: &PreparedRedirections) {
     for action in &prepared_redirections.actions {
-        if let ChildFdAction::DupRawFd {
+        if let ChildFdAction::DupRaw {
             fd,
             close_source: true,
             ..
@@ -78,7 +78,7 @@ pub(super) fn prepare_redirections<R: RedirectionRef>(
                     sys::constants::O_RDONLY | sys::constants::O_CLOEXEC,
                     0,
                 )?;
-                prepared.actions.push(ChildFdAction::DupRawFd {
+                prepared.actions.push(ChildFdAction::DupRaw {
                     fd,
                     target_fd: redirection.fd(),
                     close_source: true,
@@ -94,7 +94,7 @@ pub(super) fn prepare_redirections<R: RedirectionRef>(
                         | sys::constants::O_CLOEXEC;
                     sys::fs::open_file(redirection.target(), flags, 0o666)?
                 };
-                prepared.actions.push(ChildFdAction::DupRawFd {
+                prepared.actions.push(ChildFdAction::DupRaw {
                     fd,
                     target_fd: redirection.fd(),
                     close_source: true,
@@ -106,7 +106,7 @@ pub(super) fn prepare_redirections<R: RedirectionRef>(
                     | sys::constants::O_APPEND
                     | sys::constants::O_CLOEXEC;
                 let fd = sys::fs::open_file(redirection.target(), flags, 0o666)?;
-                prepared.actions.push(ChildFdAction::DupRawFd {
+                prepared.actions.push(ChildFdAction::DupRaw {
                     fd,
                     target_fd: redirection.fd(),
                     close_source: true,
@@ -117,7 +117,7 @@ pub(super) fn prepare_redirections<R: RedirectionRef>(
                 let body = redirection.here_doc_body().unwrap_or(b"");
                 sys::fd_io::write_all_fd(write_fd, body)?;
                 sys::fd_io::close_fd(write_fd)?;
-                prepared.actions.push(ChildFdAction::DupRawFd {
+                prepared.actions.push(ChildFdAction::DupRaw {
                     fd: read_fd,
                     target_fd: redirection.fd(),
                     close_source: true,
@@ -127,7 +127,7 @@ pub(super) fn prepare_redirections<R: RedirectionRef>(
                 let flags =
                     sys::constants::O_RDWR | sys::constants::O_CREAT | sys::constants::O_CLOEXEC;
                 let fd = sys::fs::open_file(redirection.target(), flags, 0o666)?;
-                prepared.actions.push(ChildFdAction::DupRawFd {
+                prepared.actions.push(ChildFdAction::DupRaw {
                     fd,
                     target_fd: redirection.fd(),
                     close_source: true,
@@ -135,13 +135,13 @@ pub(super) fn prepare_redirections<R: RedirectionRef>(
             }
             RedirectionKind::DupInput | RedirectionKind::DupOutput => {
                 if redirection.target() == b"-" {
-                    prepared.actions.push(ChildFdAction::CloseFd {
+                    prepared.actions.push(ChildFdAction::Close {
                         target_fd: redirection.fd(),
                     });
                 } else {
                     let source_fd =
                         parse_i32_bytes(redirection.target()).expect("validated at expansion");
-                    prepared.actions.push(ChildFdAction::DupFd {
+                    prepared.actions.push(ChildFdAction::Dup {
                         source_fd,
                         target_fd: redirection.fd(),
                     });
@@ -155,16 +155,16 @@ pub(super) fn prepare_redirections<R: RedirectionRef>(
 pub(super) fn apply_child_fd_actions(actions: &[ChildFdAction]) -> sys::error::SysResult<()> {
     for action in actions {
         match action {
-            ChildFdAction::DupRawFd { fd, target_fd, .. } => {
+            ChildFdAction::DupRaw { fd, target_fd, .. } => {
                 sys::fd_io::duplicate_fd(*fd, *target_fd)?;
             }
-            ChildFdAction::DupFd {
+            ChildFdAction::Dup {
                 source_fd,
                 target_fd,
             } => {
                 sys::fd_io::duplicate_fd(*source_fd, *target_fd)?;
             }
-            ChildFdAction::CloseFd { target_fd } => {
+            ChildFdAction::Close { target_fd } => {
                 if let Err(error) = sys::fd_io::close_fd(*target_fd)
                     && !error.is_ebadf()
                 {
@@ -380,17 +380,17 @@ mod tests {
             ],
             || {
                 apply_child_fd_actions(&[
-                    ChildFdAction::DupRawFd {
+                    ChildFdAction::DupRaw {
                         fd: 10,
                         target_fd: 90,
                         close_source: true,
                     },
-                    ChildFdAction::DupFd {
+                    ChildFdAction::Dup {
                         source_fd: 90,
                         target_fd: 91,
                     },
-                    ChildFdAction::CloseFd { target_fd: 91 },
-                    ChildFdAction::CloseFd { target_fd: 123_456 },
+                    ChildFdAction::Close { target_fd: 91 },
+                    ChildFdAction::Close { target_fd: 123_456 },
                 ])
                 .expect("apply child actions");
             },
@@ -719,21 +719,21 @@ mod tests {
             || {
                 let prepared = PreparedRedirections {
                     actions: vec![
-                        ChildFdAction::DupRawFd {
+                        ChildFdAction::DupRaw {
                             fd: 77,
                             target_fd: 1,
                             close_source: true,
                         },
-                        ChildFdAction::DupRawFd {
+                        ChildFdAction::DupRaw {
                             fd: 88,
                             target_fd: 2,
                             close_source: false,
                         },
-                        ChildFdAction::DupFd {
+                        ChildFdAction::Dup {
                             source_fd: 3,
                             target_fd: 4,
                         },
-                        ChildFdAction::CloseFd { target_fd: 5 },
+                        ChildFdAction::Close { target_fd: 5 },
                     ],
                 };
                 close_parent_redirection_fds(&prepared);
@@ -748,7 +748,7 @@ mod tests {
                 close(fd(999)) -> err(sys::constants::EBADF),
             ],
             || {
-                apply_child_fd_actions(&[ChildFdAction::CloseFd { target_fd: 999 }])
+                apply_child_fd_actions(&[ChildFdAction::Close { target_fd: 999 }])
                     .expect("ebadf on close should be ignored");
             },
         );
@@ -761,7 +761,7 @@ mod tests {
                 close(fd(999)) -> err(sys::constants::EIO),
             ],
             || {
-                let err = apply_child_fd_actions(&[ChildFdAction::CloseFd { target_fd: 999 }])
+                let err = apply_child_fd_actions(&[ChildFdAction::Close { target_fd: 999 }])
                     .expect_err("non-ebadf close should fail");
                 assert_eq!(err.errno(), Some(sys::constants::EIO));
             },
@@ -842,20 +842,20 @@ mod tests {
             .expect("prepare dup");
             assert_eq!(prepared.actions.len(), 2);
             match &prepared.actions[0] {
-                ChildFdAction::DupFd {
+                ChildFdAction::Dup {
                     source_fd,
                     target_fd,
                 } => {
                     assert_eq!(*source_fd, 3);
                     assert_eq!(*target_fd, 0);
                 }
-                other => panic!("expected DupFd, got {other:?}"),
+                other => panic!("expected Dup, got {other:?}"),
             }
             match &prepared.actions[1] {
-                ChildFdAction::CloseFd { target_fd } => {
+                ChildFdAction::Close { target_fd } => {
                     assert_eq!(*target_fd, 5);
                 }
-                other => panic!("expected CloseFd, got {other:?}"),
+                other => panic!("expected Close, got {other:?}"),
             }
         });
     }

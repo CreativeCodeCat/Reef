@@ -172,15 +172,16 @@ pub(super) fn fc(shell: &mut Shell, argv: &[Vec<u8>]) -> Result<BuiltinOutcome, 
                 }
             }
         } else {
-            for idx in lo..=hi {
+            for (offset, entry) in history[lo..=hi].iter().enumerate() {
+                let idx = lo + offset;
                 if suppress_numbers {
-                    let line = ByteWriter::new().byte(b'\t').bytes(&history[idx]).finish();
+                    let line = ByteWriter::new().byte(b'\t').bytes(entry).finish();
                     write_stdout_line(&line);
                 } else {
                     let line = ByteWriter::new()
                         .usize_val(idx + 1)
                         .byte(b'\t')
-                        .bytes(&history[idx])
+                        .bytes(entry)
                         .finish();
                     write_stdout_line(&line);
                 }

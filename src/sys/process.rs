@@ -319,7 +319,7 @@ pub(crate) fn getrlimit(resource: i32) -> SysResult<(u64, u64)> {
     // to `u64` so the API stays portable — `RLIM_INFINITY` is encoded
     // as `-1`/`u64::MAX` in both representations, so the bit pattern
     // round-trips losslessly.
-    Ok((rlim.rlim_cur as u64, rlim.rlim_max as u64))
+    Ok((rlim.rlim_cur, rlim.rlim_max))
 }
 
 pub(crate) fn setrlimit(resource: i32, soft: u64, hard: u64) -> SysResult<()> {

@@ -42,8 +42,8 @@ pub(crate) fn find_prefix(
         }
         Direction::Forward => {
             let from = start.unwrap_or(0);
-            for i in from..len {
-                if history[i].starts_with(pattern) {
+            for (i, entry) in history.iter().enumerate().take(len).skip(from) {
+                if entry.starts_with(pattern) {
                     return Some(i);
                 }
             }
@@ -81,8 +81,8 @@ pub(crate) fn find_substring(
         }
         Direction::Forward => {
             let from = start.unwrap_or(0);
-            for i in from..len {
-                if has_substring(&history[i], pattern) {
+            for (i, entry) in history.iter().enumerate().take(len).skip(from) {
+                if has_substring(entry, pattern) {
                     return Some(i);
                 }
             }

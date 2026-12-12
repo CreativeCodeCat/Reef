@@ -665,9 +665,7 @@ impl Shell {
         &self,
         pgid: Option<sys::types::Pid>,
     ) -> Option<sys::types::Pid> {
-        let Some(pgid) = pgid else {
-            return None;
-        };
+        let pgid = pgid?;
         if !self.owns_terminal {
             return None;
         }

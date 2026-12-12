@@ -271,7 +271,7 @@ mod tests {
             });
             assert!(s.undo(&mut buf, &mut c));
             assert_eq!(buf, "ß".as_bytes());
-            assert_eq!(c, "ß".as_bytes().len());
+            assert_eq!(c, "ß".len());
         });
     }
 

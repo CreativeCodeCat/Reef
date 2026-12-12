@@ -1531,12 +1531,7 @@ fn match_bracket_expr(pat: &[char], start: usize, ch: char) -> Option<(bool, usi
 
 /// Find the position of `target` char in `pat` starting from `from`.
 fn find_seq(pat: &[char], from: usize, target: char) -> Option<usize> {
-    for j in from..pat.len() {
-        if pat[j] == target {
-            return Some(j);
-        }
-    }
-    None
+    (from..pat.len()).find(|&j| pat[j] == target)
 }
 
 // ── Regex engine (no external dependencies) ──────────────────────────────────

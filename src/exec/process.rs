@@ -51,11 +51,14 @@ pub(super) struct ProcessRedirection {
     pub(super) here_doc_body: Option<Box<[u8]>>,
 }
 
+/// Environment entries handed to the child process.
+type ChildEnv = Box<[(Box<[u8]>, Box<[u8]>)]>;
+
 #[derive(Debug, Clone)]
 pub(super) struct PreparedProcess {
     pub(super) exec_path: Box<[u8]>,
     pub(super) argv: Box<[Box<[u8]>]>,
-    pub(super) child_env: Box<[(Box<[u8]>, Box<[u8]>)]>,
+    pub(super) child_env: ChildEnv,
     pub(super) redirections: Vec<ProcessRedirection>,
     pub(super) noclobber: bool,
     pub(super) path_verified: bool,

@@ -510,9 +510,10 @@ pub(super) fn expand_parameter_error_text<C: Context>(
     expand_parameter_text_owned(ctx, raw)
 }
 
-pub(super) fn parse_parameter_expression(
-    expr: &[u8],
-) -> Result<(&[u8], Option<&[u8]>, Option<&[u8]>), ExpandError> {
+/// Name, operator and word of a parameter expansion, borrowed from the input.
+type ParameterParts<'a> = (&'a [u8], Option<&'a [u8]>, Option<&'a [u8]>);
+
+pub(super) fn parse_parameter_expression(expr: &[u8]) -> Result<ParameterParts<'_>, ExpandError> {
     if expr.is_empty() {
         return Err(ExpandError {
             message: b"empty parameter expansion".as_ref().into(),
@@ -686,23 +687,18 @@ mod tests {
         let input = b"$'\\\"\\'\\\\\\a\\b\\e\\f\\n\\r\\t\\v\\cA\\c\\\\\\x41\\101Z'";
         let (value, consumed) = parse_dollar_single_quoted(input).expect("parse");
         assert_eq!(consumed, input.len());
-        let mut expected = Vec::new();
-        expected.push(b'"');
-        expected.push(b'\'');
-        expected.push(b'\\');
-        expected.push(0x07); // \a
-        expected.push(0x08); // \b
-        expected.push(0x1b); // \e
-        expected.push(0x0c); // \f
-        expected.push(b'\n');
-        expected.push(b'\r');
-        expected.push(b'\t');
-        expected.push(0x0b); // \v
-        expected.push(0x01); // \cA
-        expected.push(0x1c); // \c\\
-        expected.push(b'A'); // \x41
-        expected.push(b'A'); // \101
-        expected.push(b'Z');
+        let expected: Vec<u8> = vec![
+            b'"', b'\'', b'\\', 0x07, // \a
+            0x08, // \b
+            0x1b, // \e
+            0x0c, // \f
+            b'\n', b'\r', b'\t', 0x0b, // \v
+            0x01, // \cA
+            0x1c, // \c\\
+            b'A', // \x41
+            b'A', // \101
+            b'Z',
+        ];
         assert_eq!(value, expected);
 
         assert!(parse_dollar_single_quoted(b"$'\\").is_err());

@@ -330,25 +330,15 @@ impl<'a> Parser<'a> {
     }
 
     pub(super) fn skip_separators_t(&mut self) -> Result<(), ParseError> {
-        loop {
-            match self.peek_token()? {
-                Token::Newline | Token::Semi => {
-                    self.advance_token();
-                }
-                _ => break,
-            }
+        while let Token::Newline | Token::Semi = self.peek_token()? {
+            self.advance_token();
         }
         Ok(())
     }
 
     pub(super) fn skip_linebreaks_t(&mut self) -> Result<(), ParseError> {
-        loop {
-            match self.peek_token()? {
-                Token::Newline => {
-                    self.advance_token();
-                }
-                _ => break,
-            }
+        while let Token::Newline = self.peek_token()? {
+            self.advance_token();
         }
         Ok(())
     }
@@ -455,16 +445,11 @@ impl<'a> Parser<'a> {
         };
 
         let mut commands = vec![self.parse_command()?];
-        loop {
-            match self.peek_token()? {
-                Token::Pipe => {
-                    self.advance_token();
-                    self.set_command_position();
-                    self.skip_linebreaks_t()?;
-                    commands.push(self.parse_command()?);
-                }
-                _ => break,
-            }
+        while let Token::Pipe = self.peek_token()? {
+            self.advance_token();
+            self.set_command_position();
+            self.skip_linebreaks_t()?;
+            commands.push(self.parse_command()?);
         }
 
         Ok(Pipeline {

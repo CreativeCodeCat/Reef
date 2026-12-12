@@ -23,6 +23,7 @@ impl LocalTime {
     /// * `wday` is `0..=6` with Sunday = 0.
     /// * `yday` is `0..=365`.
     #[cfg(test)]
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn from_fields(
         sec: i32,
         min: i32,

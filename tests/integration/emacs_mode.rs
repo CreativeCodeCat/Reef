@@ -132,11 +132,7 @@ fn set_plus_o_emacs_from_default_reports_off() {
     let out = drain_until_contains(&mut pty, b"END\r\n");
     let _ = pty.exit_and_wait();
     let text = String::from_utf8_lossy(&out);
-    let last = text
-        .lines()
-        .filter(|l| l.contains("emacs"))
-        .next_back()
-        .unwrap_or("");
+    let last = text.lines().rfind(|l| l.contains("emacs")).unwrap_or("");
     assert!(
         last.contains("off"),
         "expected `emacs ... off` after `set +o emacs` from default, last emacs line was {last:?}; full text: {text:?}"
@@ -180,11 +176,7 @@ fn set_plus_o_emacs_disables_and_reports_off() {
     let text = String::from_utf8_lossy(&out);
     // Find the LAST `emacs` line in the output (the most recent
     // `set -o | grep emacs` invocation) and check it reports off.
-    let last = text
-        .lines()
-        .filter(|l| l.contains("emacs"))
-        .next_back()
-        .unwrap_or("");
+    let last = text.lines().rfind(|l| l.contains("emacs")).unwrap_or("");
     assert!(
         last.contains("off"),
         "expected emacs to report off after `set +o emacs`, last line was {last:?}"

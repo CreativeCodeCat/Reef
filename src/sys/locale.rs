@@ -153,7 +153,7 @@ fn classify_wchar(class: &[u8], wc: u32) -> bool {
 #[cfg(not(test))]
 pub(crate) fn setup_locale() {
     unsafe {
-        libc::setlocale(libc::LC_ALL, b"\0".as_ptr().cast());
+        libc::setlocale(libc::LC_ALL, c"".as_ptr());
     }
     cache_mb_cur_max(libc_mb_cur_max());
 }
@@ -167,7 +167,7 @@ pub(crate) fn setup_locale() {
 #[cfg(not(test))]
 pub(crate) fn reinit_locale() {
     unsafe {
-        libc::setlocale(libc::LC_ALL, b"\0".as_ptr().cast());
+        libc::setlocale(libc::LC_ALL, c"".as_ptr());
     }
     cache_mb_cur_max(libc_mb_cur_max());
 }

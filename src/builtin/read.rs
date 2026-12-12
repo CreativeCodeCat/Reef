@@ -134,7 +134,7 @@ const READ_CHUNK: usize = 1024;
 /// losing data, so the cursor reads one byte per syscall.
 enum ReadCursor {
     Buffered {
-        buf: [u8; READ_CHUNK],
+        buf: Box<[u8; READ_CHUNK]>,
         start: usize,
         end: usize,
         fd: i32,
@@ -146,7 +146,7 @@ impl ReadCursor {
     fn for_fd(fd: i32) -> Self {
         match sys::fd_io::fd_seek_cur(fd) {
             Ok(_) => Self::Buffered {
-                buf: [0u8; READ_CHUNK],
+                buf: Box::new([0u8; READ_CHUNK]),
                 start: 0,
                 end: 0,
                 fd,
@@ -195,11 +195,13 @@ impl Drop for ReadCursor {
     }
 }
 
+type LogicalLine = (Vec<(Vec<u8>, bool)>, bool);
+
 pub(super) fn read_logical_line(
     shell: &Shell,
     options: ReadOptions,
     input_fd: i32,
-) -> sys::error::SysResult<(Vec<(Vec<u8>, bool)>, bool)> {
+) -> sys::error::SysResult<LogicalLine> {
     let mut pieces = Vec::new();
     let mut current = Vec::new();
     let mut current_quoted = false;

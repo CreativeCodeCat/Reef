@@ -156,7 +156,7 @@ pub(crate) const RLIMIT_AS: Option<i32> = None;
 // `u64` so the constant has a single, portable type — the bit pattern
 // (`-1` ↔ `u64::MAX`) is identical across both representations, which
 // is exactly what the kernel ABI uses.
-pub(crate) const RLIM_INFINITY: u64 = libc::RLIM_INFINITY as u64;
+pub(crate) const RLIM_INFINITY: u64 = libc::RLIM_INFINITY;
 
 #[cfg(test)]
 mod tests {
