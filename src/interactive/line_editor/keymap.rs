@@ -76,6 +76,7 @@ pub(crate) enum Command {
     Abort,
     SendSigint,
     EditAndExecute,
+    ToggleSudo,
 }
 
 impl Command {
@@ -124,6 +125,7 @@ impl Command {
             Self::Abort => b"abort",
             Self::SendSigint => b"send-sigint",
             Self::EditAndExecute => b"edit-and-execute-command",
+            Self::ToggleSudo => b"toggle-sudo",
         }
     }
 
@@ -172,6 +174,7 @@ pub(crate) const ALL_FUNCTIONS: &[Command] = &[
     Command::SelfInsert,
     Command::SendSigint,
     Command::TransposeChars,
+    Command::ToggleSudo,
     Command::TransposeWords,
     Command::Undo,
     Command::UnixLineDiscard,
@@ -473,9 +476,14 @@ mod tests {
                 // are exposed only for users who want to bind them
                 // explicitly via inputrc (e.g. to a non-fallback
                 // key sequence). See § 5.12.
+                // `toggle-sudo` has no default key: users bind it in their
+                // key_bindings file.
                 if matches!(
                     *f,
-                    Command::SelfInsert | Command::PreviousLine | Command::NextLine
+                    Command::SelfInsert
+                        | Command::PreviousLine
+                        | Command::NextLine
+                        | Command::ToggleSudo
                 ) {
                     continue;
                 }

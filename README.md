@@ -56,6 +56,12 @@ Reef runs this file at startup, after its default bindings, so its lines take pr
 
 The default bindings are in `src/interactive/default_bindings.bind`. Copy any line into your key bindings file to change it.
 
+The `toggle-sudo` function adds `sudo ` to the start of the command line, or removes it if it is there. On an empty line it first takes the last command from history, as fish's `__sudope` does. It has no default key. To bind it to Esc twice, add this to your key bindings file:
+
+```sh
+bind '"\e\e": toggle-sudo'
+```
+
 ## Completion
 
 Tab completes command names, builtins, and functions in command position. Elsewhere it completes file and directory names. A second Tab lists the candidates. Completion handles quoted and escaped names.

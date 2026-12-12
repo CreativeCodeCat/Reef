@@ -168,6 +168,7 @@ pub(crate) fn apply(
             // before we arrive here.
         }
         Command::YankLastArg => do_yank_last_arg(shell, state, &mut out),
+        Command::ToggleSudo => do_toggle_sudo(shell, state),
         Command::EditAndExecute => {
             let tmp_path = editor_temp_path();
             if let Ok(fd) = sys::fs::open_file(
@@ -808,6 +809,60 @@ fn do_history_step(shell: &Shell, state: &mut EditState, delta: i32, out: &mut O
     }
     state.cursor = state.buf.len();
     state.undo.clear();
+}
+
+/// Toggles a `sudo ` prefix on the command line, as fish's `__sudope` does.
+/// An empty line first takes the last history entry.
+fn do_toggle_sudo(shell: &Shell, state: &mut EditState) {
+    if state.buf.is_empty() {
+        let Some(last) = shell.history().last() else {
+            return;
+        };
+        state.buf = last.to_vec();
+        state.cursor = 0;
+    }
+    toggle_sudo_prefix(&mut state.buf, &mut state.cursor);
+    state.undo.clear();
+}
+
+/// Adds `sudo ` to the start of the first line of `buf`, or removes it when
+/// it is already there. Leading whitespace stays in front, and `cursor` moves
+/// with the text it was on.
+fn toggle_sudo_prefix(buf: &mut Vec<u8>, cursor: &mut usize) {
+    let first_end = buf.iter().position(|&b| b == b'\n').unwrap_or(buf.len());
+    let lead = buf[..first_end]
+        .iter()
+        .take_while(|b| b.is_ascii_whitespace())
+        .count();
+    match sudo_word_len(&buf[lead..first_end]) {
+        Some(len) => {
+            buf.drain(lead..lead + len);
+            if *cursor >= lead + len {
+                *cursor -= len;
+            } else if *cursor >= lead {
+                *cursor = lead;
+            }
+        }
+        None => {
+            buf.splice(lead..lead, b"sudo ".iter().copied());
+            if *cursor >= lead {
+                *cursor += 5;
+            }
+        }
+    }
+}
+
+/// The length of a leading `sudo` word and the whitespace after it, or
+/// `None` when `line` does not start with that word.
+fn sudo_word_len(line: &[u8]) -> Option<usize> {
+    let rest = line.strip_prefix(b"sudo")?;
+    if rest.is_empty() {
+        return Some(4);
+    }
+    if !rest[0].is_ascii_whitespace() {
+        return None;
+    }
+    Some(4 + rest.iter().take_while(|b| b.is_ascii_whitespace()).count())
 }
 
 fn do_history_jump(shell: &Shell, state: &mut EditState, to_beginning: bool) {
@@ -1565,6 +1620,40 @@ fn editor_temp_path() -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn toggle_sudo_adds_then_removes_the_prefix() {
+        let mut buf = b"make install".to_vec();
+        let mut cursor = 4;
+        toggle_sudo_prefix(&mut buf, &mut cursor);
+        assert_eq!(buf, b"sudo make install".to_vec());
+        assert_eq!(cursor, 9);
+        toggle_sudo_prefix(&mut buf, &mut cursor);
+        assert_eq!(buf, b"make install".to_vec());
+        assert_eq!(cursor, 4);
+    }
+
+    #[test]
+    fn toggle_sudo_keeps_leading_whitespace_and_skips_longer_words() {
+        let mut buf = b"  ls".to_vec();
+        let mut cursor = 0;
+        toggle_sudo_prefix(&mut buf, &mut cursor);
+        assert_eq!(buf, b"  sudo ls".to_vec());
+        assert_eq!(cursor, 0);
+        let mut buf = b"sudoku".to_vec();
+        let mut cursor = 6;
+        toggle_sudo_prefix(&mut buf, &mut cursor);
+        assert_eq!(buf, b"sudo sudoku".to_vec());
+        assert_eq!(cursor, 11);
+    }
+
+    #[test]
+    fn toggle_sudo_only_looks_at_the_first_line() {
+        let mut buf = b"echo a\nsudo b".to_vec();
+        let mut cursor = 0;
+        toggle_sudo_prefix(&mut buf, &mut cursor);
+        assert_eq!(buf, b"sudo echo a\nsudo b".to_vec());
+    }
     use crate::interactive::test_support::test_shell;
     use crate::sys::test_support::{ArgMatcher, TraceResult, assert_no_syscalls, run_trace, t};
     use crate::trace_entries;

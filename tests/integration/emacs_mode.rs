@@ -3544,3 +3544,60 @@ fn tab_on_complete_command_lists_subcommands() {
         "expected `git` followed by its subcommands on one Tab: {text:?}"
     );
 }
+
+/// Spawns reef with a key bindings file that binds Esc twice to
+/// `toggle-sudo`, as a user would. Returns the config directory too, so the
+/// caller can remove it.
+fn spawn_with_sudo_binding(tag: &str) -> Option<(PtyChild, String)> {
+    use std::fs;
+    let config = format!("/tmp/reef-sudo-bind-{tag}-{}", std::process::id());
+    let _ = fs::remove_dir_all(&config);
+    fs::create_dir_all(format!("{config}/reef")).expect("mkdir");
+    fs::write(
+        format!("{config}/reef/key_bindings"),
+        b"bind '\"\\e\\e\": toggle-sudo'\n",
+    )
+    .expect("write key_bindings");
+    let pty = spawn_reef_pty(&[("XDG_CONFIG_HOME", config.as_str())])?;
+    Some((pty, config))
+}
+
+/// Double ESC adds `sudo ` to the start of the command line.
+#[test]
+fn double_esc_adds_sudo_to_the_command_line() {
+    let Some((mut pty, config)) = spawn_with_sudo_binding("add") else {
+        return;
+    };
+    enable_emacs(&mut pty);
+    pty.send(b"printf SUDOMARK\x1b\x1b");
+    let out = drain_until_contains(&mut pty, b"sudo printf SUDOMARK");
+    pty.send(b"\x03");
+    let _ = pty.exit_and_wait();
+    let _ = std::fs::remove_dir_all(&config);
+    assert!(
+        String::from_utf8_lossy(&out).contains("sudo printf SUDOMARK"),
+        "expected double ESC to add sudo: {:?}",
+        String::from_utf8_lossy(&out)
+    );
+}
+
+/// Double ESC on an empty line takes the last history entry, with `sudo`.
+#[test]
+fn double_esc_on_empty_line_recalls_last_command_with_sudo() {
+    let Some((mut pty, config)) = spawn_with_sudo_binding("recall") else {
+        return;
+    };
+    enable_emacs(&mut pty);
+    pty.send(b"printf HISTMARK\n");
+    let _ = drain_until_contains(&mut pty, b"HISTMARK");
+    pty.send(b"\x1b\x1b");
+    let out = drain_until_contains(&mut pty, b"sudo printf HISTMARK");
+    pty.send(b"\x03");
+    let _ = pty.exit_and_wait();
+    let _ = std::fs::remove_dir_all(&config);
+    assert!(
+        String::from_utf8_lossy(&out).contains("sudo printf HISTMARK"),
+        "expected double ESC on an empty line to recall the last command with sudo: {:?}",
+        String::from_utf8_lossy(&out)
+    );
+}
