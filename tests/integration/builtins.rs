@@ -1218,3 +1218,16 @@ fn special_builtin_redirection_errors_still_exit_non_interactive_shells() {
     assert!(String::from_utf8_lossy(&output.stdout).is_empty());
     assert!(String::from_utf8_lossy(&output.stderr).contains("No such file"));
 }
+
+#[test]
+fn help_option_prints_usage_and_exits_zero() {
+    let output = Command::new(reef())
+        .arg("--help")
+        .output()
+        .expect("run reef --help");
+    assert_eq!(output.status.code(), Some(0));
+    assert!(output.stderr.is_empty());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.starts_with("Usage: reef"));
+    assert!(stdout.contains("--help"));
+}

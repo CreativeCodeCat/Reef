@@ -739,11 +739,33 @@ pub(super) fn shell_name_from_args(args: &[Vec<u8>]) -> Vec<u8> {
     args.first().cloned().unwrap_or_else(|| b"reef".to_vec())
 }
 
+const USAGE: &[u8] = b"\
+Usage: reef [options] [file [argument ...]]
+       reef [options] -c command_string [command_name [argument ...]]
+       reef [options] -s [argument ...]
+
+Reef is a POSIX shell. With no file or -c/-s operand it reads commands
+from standard input, and it runs as an interactive shell on a terminal.
+
+Options:
+  -c command_string  execute the commands in command_string
+  -i                 force interactive mode
+  -s                 read commands from standard input
+  -o option          enable a named option (see `set -o`)
+  +o option          disable a named option
+  -<letters>         set shell options (see `set`)
+  --help             show this help and exit
+";
+
 pub(super) fn parse_options(args: &[Vec<u8>]) -> Result<ShellOptions, ShellError> {
     let mut options = ShellOptions::default();
     let mut index = 1usize;
 
     while let Some(arg) = args.get(index) {
+        if arg == b"--help" {
+            let _ = sys::fd_io::write_all_fd(sys::constants::STDOUT_FILENO, USAGE);
+            return Err(ShellError::Status(0));
+        }
         if arg == b"-c" {
             let command = args.get(index + 1).ok_or_else(|| {
                 let _ = sys::fd_io::write_all_fd(
