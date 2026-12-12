@@ -499,6 +499,10 @@ pub(super) fn trace_dup2(oldfd: c_int, newfd: c_int) -> c_int {
     let entry = trace_dispatch("dup2", &[ArgMatcher::Fd(oldfd), ArgMatcher::Fd(newfd)]);
     apply_trace_result_int(&entry)
 }
+pub(super) fn trace_poll(fds: &mut libc::pollfd, _nfds: libc::nfds_t, _timeout_ms: c_int) -> c_int {
+    let entry = trace_dispatch("poll", &[ArgMatcher::Fd(fds.fd)]);
+    apply_trace_result_int(&entry)
+}
 pub(super) fn trace_close(fd: c_int) -> c_int {
     let entry = trace_dispatch("close", &[ArgMatcher::Fd(fd)]);
     apply_trace_result_int(&entry)

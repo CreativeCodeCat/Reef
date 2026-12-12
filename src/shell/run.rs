@@ -125,6 +125,8 @@ impl Shell {
         let positional = std::mem::take(&mut options.positional);
         Ok(Self {
             highlight_commands: false,
+            reef_prompt: false,
+            ps1_seeded: false,
             positional,
             options,
             shell_name,
@@ -213,6 +215,8 @@ impl Shell {
         let positional = std::mem::take(&mut options.positional);
         Ok(Self {
             highlight_commands: false,
+            reef_prompt: false,
+            ps1_seeded: false,
             positional,
             interactive: options.force_interactive,
             options,

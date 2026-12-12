@@ -141,6 +141,12 @@ pub fn spawn_reef_pty(extra_env: &[(&str, &str)]) -> Option<PtyChild> {
         // exercise cross-session persistence point `HISTFILE` at a
         // temp file via `extra_env`.
         .env("HISTFILE", "/dev/null")
+        // Reef replaces an unset `PS1` with its built-in prompt. The
+        // tests match the POSIX `$ ` prompt, so set `PS1` here. A
+        // `PS1` from the environment counts as the user's own, which
+        // keeps the POSIX prompt. Tests of the built-in prompt use
+        // `extra_env` to override this, or spawn `reef` directly.
+        .env("PS1", "$ ")
         .stdin(unsafe { Stdio::from_raw_fd(secondary_fd) })
         .stdout(unsafe { Stdio::from_raw_fd(stdout_fd) })
         .stderr(unsafe { Stdio::from_raw_fd(stderr_fd) });

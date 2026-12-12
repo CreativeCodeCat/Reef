@@ -12,8 +12,11 @@ mod mail;
 pub(crate) mod notify;
 pub(crate) mod prompt;
 mod prompt_expand;
+mod prompt_git;
+mod reef_prompt;
 mod repl;
 mod startup;
+mod user_config;
 
 fn remove_file_bytes(path: &[u8]) {
     let _ = sys::fs::unlink(path);
@@ -28,6 +31,9 @@ pub(crate) fn run(shell: &mut Shell) -> Result<i32, ShellError> {
     // `HISTSIZE` is already in effect.
     history::load_history(shell);
     key_bindings::load_user_file(shell);
+    // The prompt file can set `PS1`, which turns the built-in prompt off.
+    user_config::load(shell, b"prompt");
+    shell.reef_prompt = true;
     shell.highlight_commands = true;
     repl::run_loop(shell)
 }

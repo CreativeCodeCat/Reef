@@ -37,6 +37,16 @@ pub(super) fn read_line() -> sys::error::SysResult<Option<Vec<u8>>> {
     }
 }
 
+/// The part of a prompt the line editor draws. Lines before the last
+/// newline are written once, above the input, and the editor never redraws
+/// them, so a multi-line prompt keeps the editor's one-row column math.
+pub(super) fn prompt_last_line(prompt: &[u8]) -> &[u8] {
+    match prompt.iter().rposition(|&b| b == b'\n') {
+        Some(i) => &prompt[i + 1..],
+        None => prompt,
+    }
+}
+
 pub(super) fn expand_prompt(shell: &mut Shell, var: &[u8], default: &[u8]) -> Vec<u8> {
     expand_full_prompt(shell, var, default, PromptKind::Ps1Or2).bytes
 }
@@ -212,6 +222,14 @@ pub(super) fn expand_prompt_exclamation(s: &[u8], histnum: usize) -> Vec<u8> {
 mod tests {
     use super::*;
     use crate::interactive::test_support::test_shell;
+
+    #[test]
+    fn prompt_last_line_drops_lines_before_the_last_newline() {
+        assert_eq!(prompt_last_line(b"top\nbottom "), b"bottom ");
+        assert_eq!(prompt_last_line(b"one\ntwo\nthree"), b"three");
+        assert_eq!(prompt_last_line(b"$ "), b"$ ");
+        assert_eq!(prompt_last_line(b"trailing\n"), b"");
+    }
     use crate::sys;
     use crate::sys::test_support::{assert_no_syscalls, run_trace};
     use crate::trace_entries;

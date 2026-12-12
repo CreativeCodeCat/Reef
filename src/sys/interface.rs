@@ -244,6 +244,15 @@ pub(super) fn setpgid(pid: Pid, pgid: Pid) -> c_int {
 }
 
 #[cfg(not(test))]
+pub(super) fn poll(fds: &mut libc::pollfd, nfds: libc::nfds_t, timeout_ms: c_int) -> c_int {
+    unsafe { libc::poll(fds, nfds, timeout_ms) }
+}
+#[cfg(test)]
+pub(super) fn poll(fds: &mut libc::pollfd, nfds: libc::nfds_t, timeout_ms: c_int) -> c_int {
+    super::test_support::trace_poll(fds, nfds, timeout_ms)
+}
+
+#[cfg(not(test))]
 pub(super) fn pipe(fds: &mut [c_int; 2]) -> c_int {
     unsafe { libc::pipe(fds.as_mut_ptr()) }
 }

@@ -40,6 +40,8 @@ pub fn test_shell() -> Shell {
     };
     Shell {
         highlight_commands: false,
+        reef_prompt: false,
+        ps1_seeded: false,
         options,
         shell_name: b"reef"[..].into(),
         shared: Rc::new(SharedEnv {

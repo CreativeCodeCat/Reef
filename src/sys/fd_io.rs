@@ -143,6 +143,26 @@ pub(crate) fn ensure_blocking_read_fd(fd: c_int) -> SysResult<()> {
     Ok(())
 }
 
+/// Waits up to `timeout_ms` for `fd` to become readable or hang up. Returns
+/// `false` when the wait times out.
+pub(crate) fn wait_readable(fd: c_int, timeout_ms: c_int) -> SysResult<bool> {
+    let mut pfd = libc::pollfd {
+        fd,
+        events: libc::POLLIN,
+        revents: 0,
+    };
+    loop {
+        let ready = interface::poll(&mut pfd, 1, timeout_ms);
+        if ready >= 0 {
+            return Ok(ready > 0);
+        }
+        let err = last_error();
+        if !err.is_eintr() {
+            return Err(err);
+        }
+    }
+}
+
 pub(crate) fn read_fd(fd: c_int, buf: &mut [u8]) -> SysResult<usize> {
     let result = interface::read(fd, buf);
     if result >= 0 {

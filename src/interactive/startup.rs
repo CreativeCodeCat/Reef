@@ -65,6 +65,7 @@ pub(super) fn load_startup_files(shell: &mut Shell) -> Result<(), ShellError> {
             b"$ "
         };
         let _ = shell.set_var(b"PS1", default);
+        shell.ps1_seeded = true;
     }
 
     // Spec § 4: setuid / setgid shells skip every file under § 3.

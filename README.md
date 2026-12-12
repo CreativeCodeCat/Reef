@@ -75,7 +75,18 @@ The `history` builtin works on the in-memory list:
 
 ## Prompt
 
-The `PS1` variable sets the prompt. Reef expands the POSIX parameter forms, and `!` gives the history number. Run `set -o bash_prompts` to also expand bash-style escapes such as `\u`, `\h`, `\w`, and `\$`.
+Reef shows a built-in prompt, with the user, host, and shortened directory, then the Git branch and state. Its second line is a row of colored glyphs, and a root shell shows `❯❯` instead. The Git segment comes from `git status`, and if git takes longer than 100 ms, the prompt keeps the last answer for that directory. Colors are off when `NO_COLOR` is set.
+
+The built-in prompt is used while `PS1` still has its startup value. Setting `PS1` replaces it with your own prompt, which Reef expands with the POSIX parameter forms, with `!` for the history number. Run `set -o bash_prompts` to also expand bash-style escapes such as `\u`, `\h`, `\w`, and `\$`. When `PS1` has several lines, Reef writes all but the last line once, and the line editor redraws only the last line.
+
+Settings for the built-in prompt go in `$XDG_CONFIG_HOME/reef/prompt`, or `~/.config/reef/prompt` when `XDG_CONFIG_HOME` is unset. The file is a shell script that runs at startup:
+
+```sh
+# Hide the Git segment.
+REEF_PROMPT_GIT=0
+```
+
+Put `PS1=...` in that file to use your own prompt instead.
 
 ## Startup files
 

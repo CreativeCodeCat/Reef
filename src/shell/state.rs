@@ -63,6 +63,12 @@ pub(crate) struct Shell {
     /// Color the command word while editing. Set by the interactive
     /// loop only, so scripts and tests make no PATH lookups.
     pub(crate) highlight_commands: bool,
+    /// Show the built-in prompt while `ps1_seeded` holds. Set by the
+    /// interactive loop only, so scripts and tests keep `PS1`.
+    pub(crate) reef_prompt: bool,
+    /// `PS1` still holds the value startup gave it. Cleared when a user
+    /// sets or unsets `PS1`.
+    pub(crate) ps1_seeded: bool,
     pub(crate) shell_name: Box<[u8]>,
     pub(crate) shared: Rc<SharedEnv>,
     pub(crate) positional: Vec<Vec<u8>>,

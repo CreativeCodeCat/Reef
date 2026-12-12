@@ -1,16 +1,14 @@
 use libc::{c_char, c_int};
 
 use super::constants::{
-    SIG_DFL_HANDLER, SIG_ERR_HANDLER, SIG_IGN_HANDLER, SIGABRT, SIGALRM, SIGBUS, SIGCHLD, SIGCONT,
-    SIGFPE, SIGHUP, SIGILL, SIGINT, SIGKILL, SIGPIPE, SIGQUIT, SIGSEGV, SIGSTOP, SIGSYS, SIGTERM,
-    SIGTRAP, SIGTSTP, SIGTTIN, SIGTTOU, SIGUSR1, SIGUSR2, STDIN_FILENO, STDOUT_FILENO, WCONTINUED,
-    WNOHANG, WUNTRACED,
+    O_WRONLY, SIG_DFL_HANDLER, SIG_ERR_HANDLER, SIG_IGN_HANDLER, SIGABRT, SIGALRM, SIGBUS, SIGCHLD,
+    SIGCONT, SIGFPE, SIGHUP, SIGILL, SIGINT, SIGKILL, SIGPIPE, SIGQUIT, SIGSEGV, SIGSTOP, SIGSYS,
+    SIGTERM, SIGTRAP, SIGTSTP, SIGTTIN, SIGTTOU, SIGUSR1, SIGUSR2, STDERR_FILENO, STDIN_FILENO,
+    STDOUT_FILENO, WCONTINUED, WNOHANG, WUNTRACED,
 };
 use super::env::env_set_var;
 use super::error::{SysError, SysResult};
-#[cfg(test)]
-use super::fd_io::read_fd;
-use super::fd_io::{close_fd, create_pipe, duplicate_fd};
+use super::fd_io::{self, close_fd, create_pipe, duplicate_fd, read_fd};
 use super::interface::{self, last_error, record_signal, signal_mask};
 use super::tty::set_process_group;
 #[cfg(test)]
@@ -237,6 +235,81 @@ impl ChildHandle {
         })
     }
 }
+/// What a child wrote to stdout, and how it exited.
+pub(crate) struct CapturedOutput {
+    pub(crate) code: i32,
+    pub(crate) stdout: Vec<u8>,
+}
+
+/// Runs `program` with `argv` and the extra variables `env`, collects its
+/// stdout, and waits up to `timeout_ms` for it to finish. A child still
+/// running at the deadline is killed and reaped, and `None` is returned.
+/// Stderr is discarded.
+pub(crate) fn run_captured(
+    program: &[u8],
+    argv: &[&[u8]],
+    env: &[(&[u8], &[u8])],
+    timeout_ms: c_int,
+) -> SysResult<Option<CapturedOutput>> {
+    let devnull = super::fs::open_file(b"/dev/null", O_WRONLY, 0)?;
+    let spawned = spawn_child(
+        program,
+        argv,
+        Some(env),
+        &[(devnull, STDERR_FILENO)],
+        None,
+        true,
+        None,
+    );
+    let _ = close_fd(devnull);
+    let child = spawned?;
+    let pid = child.pid;
+    // `pipe_stdout` was requested above, so the read end is always present.
+    let Some(fd) = child.stdout_fd else {
+        return Ok(None);
+    };
+
+    match fd_io::wait_readable(fd, timeout_ms) {
+        Ok(true) => {}
+        Ok(false) => {
+            kill_and_reap(pid, fd);
+            return Ok(None);
+        }
+        Err(e) => {
+            kill_and_reap(pid, fd);
+            return Err(e);
+        }
+    }
+
+    let mut stdout = Vec::new();
+    let mut buf = [0u8; 4096];
+    loop {
+        match read_fd(fd, &mut buf) {
+            Ok(0) => break,
+            Ok(n) => stdout.extend_from_slice(&buf[..n]),
+            Err(e) if e.is_eintr() => continue,
+            Err(e) => {
+                kill_and_reap(pid, fd);
+                return Err(e);
+            }
+        }
+    }
+    let _ = close_fd(fd);
+    let Some(ws) = wait_pid(pid, false)? else {
+        return Ok(None);
+    };
+    Ok(Some(CapturedOutput {
+        code: decode_wait_status(ws.status),
+        stdout,
+    }))
+}
+
+fn kill_and_reap(pid: Pid, fd: c_int) {
+    let _ = close_fd(fd);
+    let _ = send_signal(pid, SIGKILL);
+    let _ = wait_pid(pid, false);
+}
+
 pub(crate) fn fork_process() -> SysResult<Pid> {
     let pid = interface::fork();
     if pid < 0 { Err(last_error()) } else { Ok(pid) }

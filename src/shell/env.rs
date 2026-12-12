@@ -110,6 +110,9 @@ impl Shell {
         if self.vars().get_slot(slot).is_some_and(|e| e.readonly) {
             return Err(VarError::Readonly(name.into()));
         }
+        if name == b"PS1" {
+            self.ps1_seeded = false;
+        }
         let path_var = name == b"PATH";
         let ifs_var = name == b"IFS";
         let allexport = self.options.allexport;
@@ -192,6 +195,9 @@ impl Shell {
     }
 
     pub(crate) fn unset_var(&mut self, name: &[u8]) -> Result<(), VarError> {
+        if name == b"PS1" {
+            self.ps1_seeded = false;
+        }
         if self.is_readonly(name) {
             return Err(VarError::Readonly(name.into()));
         }

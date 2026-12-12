@@ -94,14 +94,14 @@ pub(super) fn run_loop(shell: &mut Shell) -> Result<i32, ShellError> {
         check_mail(shell);
 
         let prompt_str = if accumulated.is_empty() {
-            expand_prompt(shell, b"PS1", b"$ ")
+            super::reef_prompt::ps1(shell)
         } else {
             expand_prompt(shell, b"PS2", b"> ")
         };
         write_prompt(&prompt_str).map_err(|e| shell.diagnostic_syserr(1, &e))?;
 
         let line = match if shell.options.emacs_mode {
-            super::line_editor::read_line(shell, &prompt_str)
+            super::line_editor::read_line(shell, super::prompt::prompt_last_line(&prompt_str))
         } else {
             read_line()
         }

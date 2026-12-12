@@ -11,40 +11,18 @@
 //! `$HOME/.config/reef/key_bindings` when `XDG_CONFIG_HOME` is unset or
 //! empty. It runs after the default bindings, so its lines win.
 
+use super::user_config;
 use crate::shell::state::Shell;
-use crate::sys;
 
 /// The file to read for the given `XDG_CONFIG_HOME` and `HOME` values.
+#[cfg(test)]
 pub(crate) fn path_from(xdg_config_home: Option<&[u8]>, home: Option<&[u8]>) -> Option<Vec<u8>> {
-    if let Some(dir) = xdg_config_home.filter(|d| !d.is_empty()) {
-        return Some(join(dir, b"reef/key_bindings"));
-    }
-    let home = home.filter(|h| !h.is_empty())?;
-    Some(join(home, b".config/reef/key_bindings"))
-}
-
-fn join(dir: &[u8], relative: &[u8]) -> Vec<u8> {
-    let mut path = dir.to_vec();
-    if !path.ends_with(b"/") {
-        path.push(b'/');
-    }
-    path.extend_from_slice(relative);
-    path
+    user_config::path_from(b"key_bindings", xdg_config_home, home)
 }
 
 /// Run the user's key bindings file if it exists.
 pub(crate) fn load_user_file(shell: &mut Shell) {
-    let path = path_from(shell.get_var(b"XDG_CONFIG_HOME"), shell.get_var(b"HOME"));
-    let Some(path) = path else {
-        return;
-    };
-    if !sys::fs::file_exists(&path) {
-        return;
-    }
-    let Ok(source) = sys::fs::read_file(&path) else {
-        return;
-    };
-    let _ = shell.run_source(&path, &source);
+    user_config::load(shell, b"key_bindings");
 }
 
 #[cfg(test)]

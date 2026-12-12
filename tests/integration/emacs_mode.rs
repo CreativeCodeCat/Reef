@@ -3332,3 +3332,26 @@ fn accept_line_steps_cursor_past_trailing_rows_before_executing() {
         String::from_utf8_lossy(&out),
     );
 }
+
+/// A two-line `PS1` is written once for each prompt. The line editor draws
+/// only the last line, so its first line is not repeated while the user types.
+#[test]
+fn multi_line_ps1_first_line_is_written_once_per_prompt() {
+    let Some(mut pty) = spawn_reef_pty(&[("PS1", "top-line\n> ")]) else {
+        return;
+    };
+    // Count from startup, since a repeated first line can appear there.
+    let mut out = drain_until_contains(&mut pty, b"> ");
+    out.extend(pty.drain_for(Duration::from_millis(300)));
+    pty.send(b"echo hi\r");
+    out.extend(pty.drain_for(Duration::from_millis(1000)));
+    let count = out.windows(8).filter(|w| *w == b"top-line").count();
+    // Two prompts are shown: the startup prompt and the one after `echo hi`.
+    // Typing redraws must not add more copies.
+    assert_eq!(
+        count,
+        2,
+        "the first prompt line should appear once per prompt, got {count}: {}",
+        String::from_utf8_lossy(&out)
+    );
+}
