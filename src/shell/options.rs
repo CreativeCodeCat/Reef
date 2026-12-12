@@ -45,7 +45,6 @@ pub(crate) struct ShellOptions {
     pub(crate) script_path: Option<Vec<u8>>,
     pub(crate) shell_name_override: Option<Box<[u8]>>,
     pub(crate) positional: Vec<Vec<u8>>,
-    pub(crate) vi_mode: bool,
     pub(crate) emacs_mode: bool,
     /// Current prompt-language selection (default `Posix`). `set -o
     /// bash_prompts` / `set +o bash_prompts` move this between `Posix`
@@ -90,7 +89,6 @@ impl Default for ShellOptions {
             script_path: None,
             shell_name_override: None,
             positional: Vec::new(),
-            vi_mode: false,
             emacs_mode: true,
             prompts_mode: PromptsMode::Posix,
             bash_procsub: false,
@@ -141,22 +139,9 @@ impl ShellOptions {
             self.pipefail = enabled;
             return Ok(());
         }
-        if name == b"vi" {
-            self.vi_mode = enabled;
-            // The emacs and vi editing modes are mutually exclusive,
-            // per emacs-editing-mode.md § 2.2. Flipping one on flips
-            // the other off; flipping either off leaves the other
-            // alone.
-            if enabled {
-                self.emacs_mode = false;
-            }
-            return Ok(());
-        }
         if name == b"emacs" {
+            // `emacs` turns the line editor on or off.
             self.emacs_mode = enabled;
-            if enabled {
-                self.vi_mode = false;
-            }
             return Ok(());
         }
         if name == b"bash_prompts" {
@@ -186,7 +171,7 @@ impl ShellOptions {
         self.set_short_option(*letter, enabled)
     }
 
-    pub(crate) fn reportable_options(&self) -> [(&'static [u8], bool); 16] {
+    pub(crate) fn reportable_options(&self) -> [(&'static [u8], bool); 15] {
         [
             (b"allexport" as &[u8], self.allexport),
             (b"bash_procsub", self.bash_procsub),
@@ -205,7 +190,6 @@ impl ShellOptions {
             (b"nounset", self.nounset),
             (b"pipefail", self.pipefail),
             (b"verbose", self.verbose),
-            (b"vi", self.vi_mode),
             (b"xtrace", self.xtrace),
         ]
     }
@@ -268,10 +252,6 @@ mod tests {
         opts.set_named_option(b"hashall", true).expect("hashall");
         assert!(opts.hashall);
         opts.set_named_option(b"monitor", true).expect("monitor");
-        opts.set_named_option(b"vi", true).expect("vi");
-        assert!(opts.vi_mode);
-        opts.set_named_option(b"vi", false).expect("vi off");
-        assert!(!opts.vi_mode);
     }
 
     #[test]
@@ -280,50 +260,6 @@ mod tests {
         // fresh shell starts in emacs mode, matching bash.
         let opts = ShellOptions::default();
         assert!(opts.emacs_mode);
-        assert!(!opts.vi_mode);
-    }
-
-    #[test]
-    fn set_named_option_emacs_flips_vi() {
-        let mut opts = ShellOptions::default();
-        opts.set_named_option(b"vi", true).expect("vi on");
-        assert!(opts.vi_mode);
-        assert!(!opts.emacs_mode);
-        opts.set_named_option(b"emacs", true).expect("emacs on");
-        assert!(opts.emacs_mode);
-        assert!(!opts.vi_mode);
-    }
-
-    #[test]
-    fn set_named_option_vi_flips_emacs() {
-        // Default is already emacs=on; setting vi flips it off.
-        let mut opts = ShellOptions::default();
-        assert!(opts.emacs_mode);
-        opts.set_named_option(b"vi", true).expect("vi on");
-        assert!(opts.vi_mode);
-        assert!(!opts.emacs_mode);
-    }
-
-    #[test]
-    fn set_named_option_off_leaves_other_mode_alone() {
-        let mut opts = ShellOptions::default();
-        opts.set_named_option(b"emacs", false).expect("emacs off");
-        assert!(!opts.emacs_mode);
-        assert!(!opts.vi_mode);
-    }
-
-    #[test]
-    fn reportable_options_lists_both_editing_modes() {
-        let mut opts = ShellOptions::default();
-        opts.emacs_mode = true;
-        let reported = opts.reportable_options();
-        let names: Vec<&[u8]> = reported.iter().map(|(n, _)| *n).collect();
-        assert!(names.contains(&b"emacs".as_slice()));
-        assert!(names.contains(&b"vi".as_slice()));
-        let emacs = reported.iter().find(|(n, _)| *n == b"emacs").unwrap();
-        assert!(emacs.1);
-        let vi = reported.iter().find(|(n, _)| *n == b"vi").unwrap();
-        assert!(!vi.1);
     }
 
     #[test]

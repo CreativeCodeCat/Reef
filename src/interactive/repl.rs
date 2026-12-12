@@ -2,7 +2,6 @@ use super::history::append_history;
 use super::mail::{check_mail, command_is_fc};
 use super::notify::{drain_pending_notifications, format_notification, write_notification};
 use super::prompt::{expand_prompt, read_line, write_prompt};
-use super::vi_editing;
 use crate::bstr::BStrExt;
 use crate::shell::error::ShellError;
 use crate::shell::state::Shell;
@@ -102,9 +101,7 @@ pub(super) fn run_loop(shell: &mut Shell) -> Result<i32, ShellError> {
         write_prompt(&prompt_str).map_err(|e| shell.diagnostic_syserr(1, &e))?;
 
         let line = match if shell.options.emacs_mode {
-            super::emacs_editing::read_line(shell, &prompt_str)
-        } else if shell.options.vi_mode {
-            vi_editing::read_line(shell, &prompt_str)
+            super::line_editor::read_line(shell, &prompt_str)
         } else {
             read_line()
         }
@@ -562,36 +559,6 @@ mod tests {
                     }],
                 );
                 let _ = run_loop(&mut shell);
-            },
-        );
-    }
-
-    #[test]
-    fn run_loop_vi_mode_exits_on_eof() {
-        run_trace(
-            trace_entries![
-                signal(int(sys::constants::SIGCHLD), _) -> 0,
-                write(fd(sys::constants::STDERR_FILENO), bytes(b"$ ")) -> auto,
-                tcgetattr(fd(sys::constants::STDIN_FILENO)) -> 0,
-                tcsetattr(fd(sys::constants::STDIN_FILENO), int(0)) -> 0,
-                tcgetattr(fd(sys::constants::STDIN_FILENO)) -> 0,
-                read(fd(sys::constants::STDIN_FILENO), _) -> bytes(b""),
-                write(fd(sys::constants::STDOUT_FILENO), bytes(b"\r\n")) -> auto,
-                tcsetattr(fd(sys::constants::STDIN_FILENO), int(0)) -> 0,
-            ],
-            || {
-                let mut shell = test_shell();
-                // Route through the named-option setter rather than
-                // flipping the boolean directly so the mutual-exclusion
-                // rule from `docs/features/emacs-editing-mode.md`
-                // § 2.2 is honored — emacs is the default (§ 2.5) and
-                // must be flipped off as a side effect of enabling vi.
-                shell
-                    .options
-                    .set_named_option(b"vi", true)
-                    .expect("set -o vi");
-                let status = run_loop(&mut shell).expect("vi mode eof");
-                assert_eq!(status, 0);
             },
         );
     }

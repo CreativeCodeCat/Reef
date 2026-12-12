@@ -2,7 +2,7 @@
 
 #![allow(dead_code)]
 
-use super::super::emacs_editing::keymap::{EmacsFn, KeymapEntry};
+use super::super::line_editor::keymap::{Command, KeymapEntry};
 use super::escape::{decode_keyname, decode_quoted};
 
 /// Parse a single binding line (already trimmed).
@@ -37,7 +37,7 @@ pub(crate) fn parse(line: &[u8]) -> Result<(Vec<u8>, KeymapEntry), Vec<u8>> {
         return Ok((seq, KeymapEntry::Macro(macro_bytes)));
     }
     let name = rhs_raw;
-    let func = EmacsFn::from_name(name).ok_or_else(|| {
+    let func = Command::from_name(name).ok_or_else(|| {
         let mut msg = b"unknown function: ".to_vec();
         msg.extend_from_slice(name);
         msg
@@ -94,7 +94,7 @@ mod tests {
         assert_no_syscalls(|| {
             let (seq, entry) = parse(b"Control-a: beginning-of-line").unwrap();
             assert_eq!(seq, vec![0x01]);
-            assert_eq!(entry, KeymapEntry::Func(EmacsFn::BeginningOfLine));
+            assert_eq!(entry, KeymapEntry::Func(Command::BeginningOfLine));
         });
     }
 
@@ -103,7 +103,7 @@ mod tests {
         assert_no_syscalls(|| {
             let (seq, entry) = parse(b"\"\\C-a\": beginning-of-line").unwrap();
             assert_eq!(seq, vec![0x01]);
-            assert_eq!(entry, KeymapEntry::Func(EmacsFn::BeginningOfLine));
+            assert_eq!(entry, KeymapEntry::Func(Command::BeginningOfLine));
         });
     }
 
@@ -184,7 +184,7 @@ mod tests {
         // exercises both the leading and trailing trim loops.
         assert_no_syscalls(|| {
             let (_, entry) = parse(b"C-a: \taccept-line\t").expect("parse");
-            assert_eq!(entry, KeymapEntry::Func(EmacsFn::AcceptLine));
+            assert_eq!(entry, KeymapEntry::Func(Command::AcceptLine));
         });
     }
 }

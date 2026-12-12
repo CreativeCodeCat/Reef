@@ -15,9 +15,9 @@ use std::collections::HashMap;
 
 /// The finite set of bindable emacs functions. Names match the
 /// spec / GNU Readline conventions (kebab-case rendered by
-/// [`EmacsFn::name`]).
+/// [`Command::name`]).
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
-pub(crate) enum EmacsFn {
+pub(crate) enum Command {
     SelfInsert,
     BeginningOfLine,
     EndOfLine,
@@ -78,7 +78,7 @@ pub(crate) enum EmacsFn {
     EditAndExecuteCommand,
 }
 
-impl EmacsFn {
+impl Command {
     /// Kebab-case string used in inputrc and by `bind -l` output.
     pub(crate) fn name(self) -> &'static [u8] {
         match self {
@@ -136,56 +136,56 @@ impl EmacsFn {
 }
 
 /// Canonical ordering of every bindable function. Used by `bind -l`
-/// and by `EmacsFn::from_name`.
-pub(crate) const ALL_FUNCTIONS: &[EmacsFn] = &[
-    EmacsFn::AcceptLine,
-    EmacsFn::BackwardChar,
-    EmacsFn::BackwardDeleteChar,
-    EmacsFn::BackwardKillWord,
-    EmacsFn::BackwardWord,
-    EmacsFn::BeginningOfHistory,
-    EmacsFn::BeginningOfLine,
-    EmacsFn::CapitalizeWord,
-    EmacsFn::ClearScreen,
-    EmacsFn::Complete,
-    EmacsFn::DeleteChar,
-    EmacsFn::DowncaseWord,
-    EmacsFn::DownLineOrHistory,
-    EmacsFn::EditAndExecuteCommand,
-    EmacsFn::EndOfHistory,
-    EmacsFn::EndOfLine,
-    EmacsFn::ForwardChar,
-    EmacsFn::ForwardSearchHistory,
-    EmacsFn::ForwardWord,
-    EmacsFn::HistorySearchBackward,
-    EmacsFn::HistorySearchForward,
-    EmacsFn::InsertNewline,
-    EmacsFn::KillLine,
-    EmacsFn::KillWord,
-    EmacsFn::NextHistory,
-    EmacsFn::NextLine,
-    EmacsFn::PreviousHistory,
-    EmacsFn::PreviousLine,
-    EmacsFn::QuotedInsert,
-    EmacsFn::ReverseSearchHistory,
-    EmacsFn::Abort,
-    EmacsFn::SelfInsert,
-    EmacsFn::SendSigint,
-    EmacsFn::TransposeChars,
-    EmacsFn::TransposeWords,
-    EmacsFn::Undo,
-    EmacsFn::UnixLineDiscard,
-    EmacsFn::UnixWordRubout,
-    EmacsFn::UpcaseWord,
-    EmacsFn::UpLineOrHistory,
-    EmacsFn::Yank,
-    EmacsFn::YankLastArg,
+/// and by `Command::from_name`.
+pub(crate) const ALL_FUNCTIONS: &[Command] = &[
+    Command::AcceptLine,
+    Command::BackwardChar,
+    Command::BackwardDeleteChar,
+    Command::BackwardKillWord,
+    Command::BackwardWord,
+    Command::BeginningOfHistory,
+    Command::BeginningOfLine,
+    Command::CapitalizeWord,
+    Command::ClearScreen,
+    Command::Complete,
+    Command::DeleteChar,
+    Command::DowncaseWord,
+    Command::DownLineOrHistory,
+    Command::EditAndExecuteCommand,
+    Command::EndOfHistory,
+    Command::EndOfLine,
+    Command::ForwardChar,
+    Command::ForwardSearchHistory,
+    Command::ForwardWord,
+    Command::HistorySearchBackward,
+    Command::HistorySearchForward,
+    Command::InsertNewline,
+    Command::KillLine,
+    Command::KillWord,
+    Command::NextHistory,
+    Command::NextLine,
+    Command::PreviousHistory,
+    Command::PreviousLine,
+    Command::QuotedInsert,
+    Command::ReverseSearchHistory,
+    Command::Abort,
+    Command::SelfInsert,
+    Command::SendSigint,
+    Command::TransposeChars,
+    Command::TransposeWords,
+    Command::Undo,
+    Command::UnixLineDiscard,
+    Command::UnixWordRubout,
+    Command::UpcaseWord,
+    Command::UpLineOrHistory,
+    Command::Yank,
+    Command::YankLastArg,
 ];
 
 /// A leaf value in the keymap trie.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum KeymapEntry {
-    Func(EmacsFn),
+    Func(Command),
     Macro(Vec<u8>),
     ExecShell(Vec<u8>),
 }
@@ -194,7 +194,7 @@ pub(crate) enum KeymapEntry {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum Resolved {
     /// The bytes matched a terminal leaf.
-    Function(EmacsFn),
+    Function(Command),
     /// The bytes matched a leaf whose entry is a macro expansion.
     Macro(Vec<u8>),
     /// The bytes matched a leaf bound to an external shell command.
@@ -218,12 +218,17 @@ pub(crate) struct Keymap {
 }
 
 impl Keymap {
-    /// Build the emacs default keymap from the spec's § 5 tables.
-    pub(crate) fn default_emacs() -> Self {
+    /// The keys that are always bound, whatever the key bindings file
+    /// says: Enter runs the line, Backspace deletes, Ctrl-C interrupts,
+    /// and Ctrl-D deletes or exits on an empty line.
+    pub(crate) fn hardwired() -> Self {
         let mut km = Self::default();
-        for (seq, entry) in DEFAULT_BINDINGS {
-            km.bind(seq, KeymapEntry::Func(*entry));
-        }
+        km.bind(b"\r", KeymapEntry::Func(Command::AcceptLine));
+        km.bind(b"\n", KeymapEntry::Func(Command::AcceptLine));
+        km.bind(b"\x7f", KeymapEntry::Func(Command::BackwardDeleteChar));
+        km.bind(b"\x08", KeymapEntry::Func(Command::BackwardDeleteChar));
+        km.bind(b"\x03", KeymapEntry::Func(Command::SendSigint));
+        km.bind(b"\x04", KeymapEntry::Func(Command::DeleteChar));
         km
     }
 
@@ -360,97 +365,6 @@ fn hex_digit(nibble: u8) -> u8 {
     }
 }
 
-/// Default emacs bindings per spec § 5. The byte sequences are the
-/// raw bytes a VT-style terminal actually emits; `\x1b` = ESC, etc.
-pub(crate) const DEFAULT_BINDINGS: &[(&[u8], EmacsFn)] = &[
-    // --- control characters (section 5.2) ---
-    (b"\x01", EmacsFn::BeginningOfLine),      // C-a
-    (b"\x02", EmacsFn::BackwardChar),         // C-b
-    (b"\x03", EmacsFn::SendSigint),           // C-c
-    (b"\x04", EmacsFn::DeleteChar),           // C-d
-    (b"\x05", EmacsFn::EndOfLine),            // C-e
-    (b"\x06", EmacsFn::ForwardChar),          // C-f
-    (b"\x07", EmacsFn::Abort),                // C-g
-    (b"\x08", EmacsFn::BackwardDeleteChar),   // C-h
-    (b"\x09", EmacsFn::Complete),             // TAB
-    (b"\x0a", EmacsFn::AcceptLine),           // C-j
-    (b"\x0b", EmacsFn::KillLine),             // C-k
-    (b"\x0c", EmacsFn::ClearScreen),          // C-l
-    (b"\x0d", EmacsFn::AcceptLine),           // RET (C-m)
-    (b"\x0e", EmacsFn::NextHistory),          // C-n
-    (b"\x10", EmacsFn::PreviousHistory),      // C-p
-    (b"\x11", EmacsFn::QuotedInsert),         // C-q
-    (b"\x12", EmacsFn::ReverseSearchHistory), // C-r
-    (b"\x13", EmacsFn::ForwardSearchHistory), // C-s
-    (b"\x14", EmacsFn::TransposeChars),       // C-t
-    (b"\x15", EmacsFn::UnixLineDiscard),      // C-u
-    (b"\x16", EmacsFn::QuotedInsert),         // C-v
-    (b"\x17", EmacsFn::UnixWordRubout),       // C-w
-    (b"\x19", EmacsFn::Yank),                 // C-y
-    (b"\x1f", EmacsFn::Undo),                 // C-_
-    (b"\x7f", EmacsFn::BackwardDeleteChar),   // DEL
-    // --- ESC-prefixed (M-x) bindings, section 5.3 ---
-    (b"\x1bf", EmacsFn::ForwardWord),           // M-f
-    (b"\x1bb", EmacsFn::BackwardWord),          // M-b
-    (b"\x1bd", EmacsFn::KillWord),              // M-d
-    (b"\x1b\x7f", EmacsFn::BackwardKillWord),   // M-DEL
-    (b"\x1b\x08", EmacsFn::BackwardKillWord),   // M-BS
-    (b"\x1bu", EmacsFn::UpcaseWord),            // M-u
-    (b"\x1bl", EmacsFn::DowncaseWord),          // M-l
-    (b"\x1bc", EmacsFn::CapitalizeWord),        // M-c
-    (b"\x1bt", EmacsFn::TransposeWords),        // M-t
-    (b"\x1b.", EmacsFn::YankLastArg),           // M-.
-    (b"\x1b_", EmacsFn::YankLastArg),           // M-_
-    (b"\x1b<", EmacsFn::BeginningOfHistory),    // M-<
-    (b"\x1b>", EmacsFn::EndOfHistory),          // M->
-    (b"\x1bp", EmacsFn::HistorySearchBackward), // M-p
-    (b"\x1bn", EmacsFn::HistorySearchForward),  // M-n
-    (b"\x1br", EmacsFn::Abort),                 // M-r
-    // --- Arrow keys: both CSI and SS3 forms (section 5.9) ---
-    //
-    // Up / Down are bound to the smart wrappers so they navigate
-    // logical rows inside a multi-line buffer first and only fall
-    // through to history recall when there is no row above / below.
-    // See `docs/features/emacs-editing-mode.md` § 5.12.
-    (b"\x1b[A", EmacsFn::UpLineOrHistory),
-    (b"\x1b[B", EmacsFn::DownLineOrHistory),
-    (b"\x1b[C", EmacsFn::ForwardChar),
-    (b"\x1b[D", EmacsFn::BackwardChar),
-    (b"\x1bOA", EmacsFn::UpLineOrHistory),
-    (b"\x1bOB", EmacsFn::DownLineOrHistory),
-    (b"\x1bOC", EmacsFn::ForwardChar),
-    (b"\x1bOD", EmacsFn::BackwardChar),
-    // --- Multi-line newline insertion (reef extension) ---
-    //
-    // Alt-Enter (`\e\r`) is the most portable way to ask a terminal
-    // for "the Enter key with the Meta modifier"; modern terminals
-    // also emit `\e[13;2u` (CSI u) for Shift-Enter when the
-    // application has enabled the protocol. Both insert a literal
-    // `\n` at the cursor regardless of parser state.
-    //
-    // We bind both the raw CR (`\r`) and the post-ICRNL LF (`\n`)
-    // forms so the binding fires whether or not the kernel line
-    // discipline is translating CR to LF on input — our raw mode
-    // does not clear ICRNL, mirroring the convention `accept-line`
-    // already uses (it's bound to both `\x0a` and `\x0d`).
-    (b"\x1b\r", EmacsFn::InsertNewline),
-    (b"\x1b\n", EmacsFn::InsertNewline),
-    (b"\x1b[13;2u", EmacsFn::InsertNewline),
-    (b"\x1b[H", EmacsFn::BeginningOfLine),
-    (b"\x1b[F", EmacsFn::EndOfLine),
-    (b"\x1bOH", EmacsFn::BeginningOfLine),
-    (b"\x1bOF", EmacsFn::EndOfLine),
-    (b"\x1b[1~", EmacsFn::BeginningOfLine),
-    (b"\x1b[4~", EmacsFn::EndOfLine),
-    (b"\x1b[3~", EmacsFn::DeleteChar),
-    (b"\x1b[5~", EmacsFn::BeginningOfHistory), // PageUp
-    (b"\x1b[6~", EmacsFn::EndOfHistory),       // PageDown
-    (b"\x1b[1;5C", EmacsFn::ForwardWord),      // Ctrl+Right
-    (b"\x1b[1;5D", EmacsFn::BackwardWord),     // Ctrl+Left
-    // --- C-x prefix (section 5.5) ---
-    (b"\x18\x05", EmacsFn::EditAndExecuteCommand), // C-x C-e
-];
-
 #[cfg(test)]
 mod tests {
     #![allow(clippy::disallowed_types, clippy::disallowed_macros)]
@@ -460,12 +374,12 @@ mod tests {
     #[test]
     fn default_binds_c_a_to_beginning_of_line() {
         assert_no_syscalls(|| {
-            let k = Keymap::default_emacs();
+            let k = crate::interactive::keys::KeyContext::new().keymap;
             assert_eq!(
                 k.resolve(b"\x01"),
-                Resolved::Function(EmacsFn::BeginningOfLine)
+                Resolved::Function(Command::BeginningOfLine)
             );
-            assert_eq!(k.resolve(b"\x05"), Resolved::Function(EmacsFn::EndOfLine));
+            assert_eq!(k.resolve(b"\x05"), Resolved::Function(Command::EndOfLine));
         });
     }
 
@@ -477,12 +391,12 @@ mod tests {
         // logical row. See `docs/features/emacs-editing-mode.md` §
         // 5.12 for the rationale.
         assert_no_syscalls(|| {
-            let k = Keymap::default_emacs();
+            let k = crate::interactive::keys::KeyContext::new().keymap;
             assert_eq!(k.resolve(b"\x1b"), Resolved::NeedsMore);
             assert_eq!(k.resolve(b"\x1b["), Resolved::NeedsMore);
             assert_eq!(
                 k.resolve(b"\x1b[A"),
-                Resolved::Function(EmacsFn::UpLineOrHistory)
+                Resolved::Function(Command::UpLineOrHistory)
             );
         });
     }
@@ -490,16 +404,16 @@ mod tests {
     #[test]
     fn bind_overrides_default() {
         assert_no_syscalls(|| {
-            let mut k = Keymap::default_emacs();
-            k.bind(b"\x01", KeymapEntry::Func(EmacsFn::EndOfLine));
-            assert_eq!(k.resolve(b"\x01"), Resolved::Function(EmacsFn::EndOfLine));
+            let mut k = crate::interactive::keys::KeyContext::new().keymap;
+            k.bind(b"\x01", KeymapEntry::Func(Command::EndOfLine));
+            assert_eq!(k.resolve(b"\x01"), Resolved::Function(Command::EndOfLine));
         });
     }
 
     #[test]
     fn bind_macro_and_exec_shell() {
         assert_no_syscalls(|| {
-            let mut k = Keymap::default_emacs();
+            let mut k = crate::interactive::keys::KeyContext::new().keymap;
             k.bind(b"\x18g", KeymapEntry::Macro(b"git status\n".to_vec()));
             k.bind(b"\x18s", KeymapEntry::ExecShell(b"echo hi".to_vec()));
             match k.resolve(b"\x18g") {
@@ -516,7 +430,7 @@ mod tests {
     #[test]
     fn unbind_reports_missing() {
         assert_no_syscalls(|| {
-            let mut k = Keymap::default_emacs();
+            let mut k = crate::interactive::keys::KeyContext::new().keymap;
             assert!(k.unbind(b"\x01"));
             assert_eq!(k.resolve(b"\x01"), Resolved::Unbound);
             assert!(!k.unbind(b"\xff"));
@@ -526,7 +440,7 @@ mod tests {
     #[test]
     fn needs_more_for_proper_prefix() {
         assert_no_syscalls(|| {
-            let k = Keymap::default_emacs();
+            let k = crate::interactive::keys::KeyContext::new().keymap;
             assert_eq!(k.resolve(b"\x18"), Resolved::NeedsMore);
         });
     }
@@ -534,7 +448,7 @@ mod tests {
     #[test]
     fn unbound_for_leaf_without_entry() {
         assert_no_syscalls(|| {
-            let k = Keymap::default_emacs();
+            let k = crate::interactive::keys::KeyContext::new().keymap;
             assert_eq!(k.resolve(b"z"), Resolved::Unbound);
             assert_eq!(k.resolve(b""), Resolved::NeedsMore);
         });
@@ -543,7 +457,7 @@ mod tests {
     #[test]
     fn dump_inputrc_round_trips_every_binding() {
         assert_no_syscalls(|| {
-            let k = Keymap::default_emacs();
+            let k = crate::interactive::keys::KeyContext::new().keymap;
             let mut out = Vec::new();
             k.dump_inputrc(&mut out);
             // Every function name should appear at least once.
@@ -561,7 +475,7 @@ mod tests {
                 // key sequence). See § 5.12.
                 if matches!(
                     *f,
-                    EmacsFn::SelfInsert | EmacsFn::PreviousLine | EmacsFn::NextLine
+                    Command::SelfInsert | Command::PreviousLine | Command::NextLine
                 ) {
                     continue;
                 }
@@ -580,7 +494,7 @@ mod tests {
         // typed as "no bytes", so the trie rejects it silently.
         assert_no_syscalls(|| {
             let mut k = Keymap::default();
-            k.bind(b"", KeymapEntry::Func(EmacsFn::AcceptLine));
+            k.bind(b"", KeymapEntry::Func(Command::AcceptLine));
             // The root is still empty: no entry and no children. The
             // resolver walks zero bytes, lands on the root, and
             // reports `Unbound` because both the entry is `None` and
@@ -624,9 +538,9 @@ mod tests {
     fn emacs_fn_name_round_trip() {
         assert_no_syscalls(|| {
             for f in ALL_FUNCTIONS {
-                assert_eq!(EmacsFn::from_name(f.name()), Some(*f));
+                assert_eq!(Command::from_name(f.name()), Some(*f));
             }
-            assert_eq!(EmacsFn::from_name(b"no-such-function"), None);
+            assert_eq!(Command::from_name(b"no-such-function"), None);
         });
     }
 }

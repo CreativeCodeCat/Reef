@@ -1,0 +1,71 @@
+# Default key bindings for reef's line editor.
+#
+# Each line is `"KEYSEQ": FUNCTION`, the same form `bind` takes.
+# Copy a line into your key_bindings file to change it, or use
+# `bind` directly. Keys not listed here are self-inserted, and Enter,
+# Backspace, Ctrl-C, and Ctrl-D are also built in and do not need a line.
+
+"\C-a": beginning-of-line
+"\C-b": backward-char
+"\C-c": send-sigint
+"\C-d": delete-char
+"\C-e": end-of-line
+"\C-f": forward-char
+"\C-g": abort
+"\C-h": backward-delete-char
+"\t": complete
+"\n": accept-line
+"\C-k": kill-line
+"\C-l": clear-screen
+"\r": accept-line
+"\C-n": next-history
+"\C-p": previous-history
+"\C-q": quoted-insert
+"\C-r": reverse-search-history
+"\C-s": forward-search-history
+"\C-t": transpose-chars
+"\C-u": unix-line-discard
+"\C-v": quoted-insert
+"\C-w": unix-word-rubout
+"\C-y": yank
+"\037": undo
+"\177": backward-delete-char
+"\ef": forward-word
+"\eb": backward-word
+"\ed": kill-word
+"\e\177": backward-kill-word
+"\e\C-h": backward-kill-word
+"\eu": upcase-word
+"\el": downcase-word
+"\ec": capitalize-word
+"\et": transpose-words
+"\e.": yank-last-arg
+"\e_": yank-last-arg
+"\e<": beginning-of-history
+"\e>": end-of-history
+"\ep": history-search-backward
+"\en": history-search-forward
+"\er": abort
+"\e[A": up-line-or-history
+"\e[B": down-line-or-history
+"\e[C": forward-char
+"\e[D": backward-char
+"\eOA": up-line-or-history
+"\eOB": down-line-or-history
+"\eOC": forward-char
+"\eOD": backward-char
+"\e\r": insert-newline
+"\e\n": insert-newline
+"\e[13;2u": insert-newline
+"\e[H": beginning-of-line
+"\e[F": end-of-line
+"\eOH": beginning-of-line
+"\eOF": end-of-line
+"\e[1~": beginning-of-line
+"\e[4~": end-of-line
+"\e[3~": delete-char
+"\e[5~": beginning-of-history
+"\e[6~": end-of-history
+"\e[1;5C": forward-word
+"\e[1;5D": backward-word
+"\C-x\C-e": edit-and-execute-command

@@ -232,7 +232,6 @@ mod tests {
                 write(fd(1), bytes(b"nounset off\n")) -> auto,
                 write(fd(1), bytes(b"pipefail off\n")) -> auto,
                 write(fd(1), bytes(b"verbose off\n")) -> auto,
-                write(fd(1), bytes(b"vi off\n")) -> auto,
                 write(fd(1), bytes(b"xtrace off\n")) -> auto,
             ],
             || {
@@ -294,7 +293,6 @@ mod tests {
                 write(fd(1), bytes(b"set +o nounset\n")) -> auto,
                 write(fd(1), bytes(b"set +o pipefail\n")) -> auto,
                 write(fd(1), bytes(b"set +o verbose\n")) -> auto,
-                write(fd(1), bytes(b"set +o vi\n")) -> auto,
                 write(fd(1), bytes(b"set +o xtrace\n")) -> auto,
             ],
             || {

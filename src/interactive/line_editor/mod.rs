@@ -26,9 +26,9 @@ pub(crate) mod undo;
 use crate::shell::state::Shell;
 use crate::sys;
 
-use self::keymap::{EmacsFn, Keymap, Resolved};
+use self::keymap::{Command, Keymap, Resolved};
 use self::search::{IncrementalSearch, SearchOutcome};
-use self::state::EmacsState;
+use self::state::EditState;
 use super::editor::bracketed_paste::{
     FrameDetector, FrameEvent, enter_paste_mode, leave_paste_mode,
 };
@@ -53,15 +53,14 @@ pub(super) fn read_line(
         .map(|a| a.c_cc[sys::constants::VERASE])
         .unwrap_or(0x7f);
 
-    super::inputrc::ensure_startup_loaded(shell);
     let keymap = {
-        let guard = super::inputrc::global().lock();
+        let guard = super::keys::global().lock();
         match guard {
             Ok(g) => g.keymap.clone(),
             Err(p) => p.into_inner().keymap.clone(),
         }
     };
-    let mut state = EmacsState::new(erase_char);
+    let mut state = EditState::new(erase_char);
     if shell.highlight_commands {
         // Taken here, after raw mode is on, so keys typed during the
         // PATH scan reach the editor instead of the tty's line discipline.
@@ -106,7 +105,7 @@ fn dispatch_loop(
     prompt: &[u8],
     ps2: &[u8],
     keymap: &Keymap,
-    state: &mut EmacsState,
+    state: &mut EditState,
     paste: &mut FrameDetector,
     raw: &RawMode,
 ) -> sys::error::SysResult<Option<Vec<u8>>> {
@@ -221,7 +220,7 @@ fn handle_byte(
     prompt: &[u8],
     ps2: &[u8],
     keymap: &Keymap,
-    state: &mut EmacsState,
+    state: &mut EditState,
     pending: &mut Vec<u8>,
     b: u8,
     raw: &RawMode,
@@ -242,7 +241,7 @@ fn handle_byte(
                     ps2,
                     keymap,
                     state,
-                    EmacsFn::SelfInsert,
+                    Command::SelfInsert,
                     byte,
                     raw,
                 )
@@ -252,11 +251,11 @@ fn handle_byte(
                 Ok(None)
             }
         }
-        Resolved::Function(EmacsFn::ReverseSearchHistory) => {
+        Resolved::Function(Command::ReverseSearchHistory) => {
             pending.clear();
             run_incremental_search(shell, prompt, ps2, keymap, state, Direction::Backward, raw)
         }
-        Resolved::Function(EmacsFn::ForwardSearchHistory) => {
+        Resolved::Function(Command::ForwardSearchHistory) => {
             pending.clear();
             run_incremental_search(shell, prompt, ps2, keymap, state, Direction::Forward, raw)
         }
@@ -290,8 +289,8 @@ fn dispatch_function(
     prompt: &[u8],
     ps2: &[u8],
     keymap: &Keymap,
-    state: &mut EmacsState,
-    f: EmacsFn,
+    state: &mut EditState,
+    f: Command,
     trigger: u8,
     raw: &RawMode,
 ) -> sys::error::SysResult<Option<Option<Vec<u8>>>> {
@@ -370,7 +369,7 @@ fn run_incremental_search(
     prompt: &[u8],
     ps2: &[u8],
     keymap: &Keymap,
-    state: &mut EmacsState,
+    state: &mut EditState,
     direction: Direction,
     raw: &RawMode,
 ) -> sys::error::SysResult<Option<Option<Vec<u8>>>> {
@@ -581,7 +580,7 @@ fn run_external_editor(
     shell: &mut Shell,
     prompt: &[u8],
     ps2: &[u8],
-    state: &mut EmacsState,
+    state: &mut EditState,
     tmp_path: &[u8],
     raw: &RawMode,
 ) -> sys::error::SysResult<Option<Option<Vec<u8>>>> {
@@ -639,7 +638,7 @@ fn is_printable(b: u8) -> bool {
 mod tests {
     use super::*;
 
-    use crate::interactive::inputrc;
+    use crate::interactive::keys;
     use crate::shell::test_support::test_shell;
     use crate::sys::constants::{STDERR_FILENO, STDIN_FILENO, STDOUT_FILENO};
     use crate::sys::test_support::run_trace;
@@ -658,19 +657,17 @@ mod tests {
     const CLEAR_LINE: &[u8] = b"\r\x1b[J";
 
     /// Snapshot the global emacs context (via the shared inputrc test
-    /// helper), install a caller-supplied keymap customization with
-    /// `startup_loaded = true` so `ensure_startup_loaded` stays a
-    /// no-op, run `body`, and let the helper restore the previous
-    /// snapshot on the way out.
+    /// helper), install a caller-supplied keymap customization, run
+    /// `body`, and let the helper restore the previous snapshot on the
+    /// way out.
     fn with_default_keymap<F: FnOnce()>(customize: impl FnOnce(&mut keymap::Keymap), body: F) {
-        inputrc::test_helpers::with_fresh_global(|| {
+        keys::test_helpers::with_fresh_global(|| {
             {
-                let mut g = match inputrc::global().lock() {
+                let mut g = match keys::global().lock() {
                     Ok(g) => g,
                     Err(p) => p.into_inner(),
                 };
-                g.keymap = keymap::Keymap::default_emacs();
-                g.startup_loaded = true;
+                g.keymap = crate::interactive::keys::KeyContext::new().keymap;
                 customize(&mut g.keymap);
             }
             body();
@@ -886,7 +883,7 @@ mod tests {
         // `return Ok(Some(res));`).
         with_default_keymap(
             |km| {
-                km.bind(b"\x1b", KeymapEntry::Func(EmacsFn::AcceptLine));
+                km.bind(b"\x1b", KeymapEntry::Func(Command::AcceptLine));
             },
             || {
                 run_trace(
@@ -926,7 +923,7 @@ mod tests {
         // `Ok(None)`), and the user's next Enter accepts normally.
         with_default_keymap(
             |km| {
-                km.bind(b"\x1b", KeymapEntry::Func(EmacsFn::BeginningOfLine));
+                km.bind(b"\x1b", KeymapEntry::Func(Command::BeginningOfLine));
             },
             || {
                 run_trace(

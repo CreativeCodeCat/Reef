@@ -10,7 +10,7 @@
 //! [`keymap`]: super::keymap
 //! [`undo`]: super::undo
 
-use super::keymap::EmacsFn;
+use super::keymap::Command;
 use super::kill_buffer::KillBuffer;
 use super::undo::UndoStack;
 use crate::interactive::editor::redraw::DrawAnchor;
@@ -31,14 +31,14 @@ pub(crate) struct YankArgState {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct EmacsState {
+pub(crate) struct EditState {
     pub(super) buf: Vec<u8>,
     pub(super) cursor: usize,
     pub(super) kill: KillBuffer,
     pub(super) undo: UndoStack,
     pub(super) hist_index: Option<usize>,
     pub(super) edit_line: Vec<u8>,
-    pub(super) last_fn: Option<EmacsFn>,
+    pub(super) last_fn: Option<Command>,
     pub(super) yank_last_arg: Option<YankArgState>,
     pub(super) erase_char: u8,
     pub(super) paste_group: Option<Vec<u8>>,
@@ -58,7 +58,7 @@ pub(crate) struct EmacsState {
     pub(super) goal_column: Option<usize>,
 }
 
-impl EmacsState {
+impl EditState {
     pub(super) fn new(erase_char: u8) -> Self {
         Self {
             buf: Vec::new(),
@@ -116,7 +116,7 @@ mod tests {
     #[test]
     fn insert_bytes_advances_cursor_and_records_undo() {
         assert_no_syscalls(|| {
-            let mut s = EmacsState::new(0x7f);
+            let mut s = EditState::new(0x7f);
             s.insert_bytes_at_cursor(b"abc");
             assert_eq!(s.buf, b"abc");
             assert_eq!(s.cursor, 3);
@@ -130,7 +130,7 @@ mod tests {
     fn insert_bytes_at_cursor_with_empty_input_is_noop() {
         // Exercises the empty-bytes early return at line 87.
         assert_no_syscalls(|| {
-            let mut s = EmacsState::new(0x7f);
+            let mut s = EditState::new(0x7f);
             s.insert_bytes_at_cursor(b"");
             assert_eq!(s.buf, b"");
             assert_eq!(s.cursor, 0);
@@ -140,7 +140,7 @@ mod tests {
     #[test]
     fn paste_group_collapses_into_single_insert() {
         assert_no_syscalls(|| {
-            let mut s = EmacsState::new(0x7f);
+            let mut s = EditState::new(0x7f);
             s.begin_paste_group();
             s.insert_paste_byte(b'h');
             s.insert_paste_byte(b'i');

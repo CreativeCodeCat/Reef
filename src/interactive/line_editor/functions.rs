@@ -1,7 +1,7 @@
 //! Implementation of every emacs bindable function (spec § 5).
 //!
 //! The outer dispatch loop in [`super::read_line`] calls [`apply`] with
-//! the selected [`EmacsFn`] and the last read byte, which is needed by
+//! the selected [`Command`] and the last read byte, which is needed by
 //! `self-insert` and `quoted-insert`. Each function is small and
 //! testable in isolation; coverage for the I/O side is provided by the
 //! PTY integration tests in `tests/integration/emacs_mode.rs`.
@@ -21,9 +21,9 @@ use super::completion_context::{
     CompletionContext, classify_completion_context, find_open_quote_pos,
 };
 use super::completion_quoting::{QuoteMode, bsquote_dequote, quote_filename};
-use super::keymap::EmacsFn;
+use super::keymap::Command;
 use super::kill_buffer::KillDirection;
-use super::state::{EmacsState, YankArgState};
+use super::state::{EditState, YankArgState};
 use super::undo::UndoEntry;
 
 /// The result of applying one bindable function. The outer loop uses
@@ -50,15 +50,15 @@ pub(crate) struct Outcome {
 /// resolved to `func` — used by `self-insert`.
 pub(crate) fn apply(
     shell: &mut Shell,
-    state: &mut EmacsState,
-    func: EmacsFn,
+    state: &mut EditState,
+    func: Command,
     trigger_byte: u8,
 ) -> Outcome {
     let mut out = Outcome::default();
 
     // Clear yank-last-arg walk state unless the incoming function is
     // itself yank-last-arg (see spec § 5.3).
-    if func != EmacsFn::YankLastArg {
+    if func != Command::YankLastArg {
         state.yank_last_arg = None;
     }
 
@@ -77,10 +77,10 @@ pub(crate) fn apply(
     }
 
     match func {
-        EmacsFn::SelfInsert => do_self_insert(state, trigger_byte),
-        EmacsFn::BeginningOfLine => state.cursor = logical_line_start(&state.buf, state.cursor),
-        EmacsFn::EndOfLine => state.cursor = logical_line_end(&state.buf, state.cursor),
-        EmacsFn::ForwardChar => {
+        Command::SelfInsert => do_self_insert(state, trigger_byte),
+        Command::BeginningOfLine => state.cursor = logical_line_start(&state.buf, state.cursor),
+        Command::EndOfLine => state.cursor = logical_line_end(&state.buf, state.cursor),
+        Command::ForwardChar => {
             if state.cursor >= state.buf.len() {
                 out.bell = true;
             } else {
@@ -88,20 +88,20 @@ pub(crate) fn apply(
                 state.cursor = n.min(state.buf.len());
             }
         }
-        EmacsFn::BackwardChar => {
+        Command::BackwardChar => {
             if state.cursor == 0 {
                 out.bell = true;
             } else {
                 state.cursor = prev_grapheme_start(&state.buf, state.cursor);
             }
         }
-        EmacsFn::ForwardWord => {
+        Command::ForwardWord => {
             state.cursor = next_word_boundary(&state.buf, state.cursor, WordClass::AlnumUnderscore)
         }
-        EmacsFn::BackwardWord => {
+        Command::BackwardWord => {
             state.cursor = prev_word_boundary(&state.buf, state.cursor, WordClass::AlnumUnderscore)
         }
-        EmacsFn::ClearScreen => {
+        Command::ClearScreen => {
             // Home + erase-display clears the entire screen and parks
             // the cursor at row 0 col 0; the wrap-tracking anchor must
             // also reset so the post-clear redraw doesn't emit a
@@ -109,33 +109,33 @@ pub(crate) fn apply(
             write_bytes(b"\x1b[H\x1b[2J");
             state.draw_anchor.reset();
         }
-        EmacsFn::BackwardDeleteChar => do_backward_delete_char(state, &mut out),
-        EmacsFn::DeleteChar => do_delete_char(state, &mut out),
-        EmacsFn::KillLine => do_kill_line(state),
-        EmacsFn::UnixLineDiscard => do_unix_line_discard(state),
-        EmacsFn::UnixWordRubout => do_unix_word_rubout(state),
-        EmacsFn::KillWord => do_kill_word(state),
-        EmacsFn::BackwardKillWord => do_backward_kill_word(state),
-        EmacsFn::Yank => do_yank(state, &mut out),
-        EmacsFn::TransposeChars => do_transpose_chars(state, &mut out),
-        EmacsFn::TransposeWords => do_transpose_words(state, &mut out),
-        EmacsFn::UpcaseWord => do_case_word(state, CaseOp::Upper),
-        EmacsFn::DowncaseWord => do_case_word(state, CaseOp::Lower),
-        EmacsFn::CapitalizeWord => do_case_word(state, CaseOp::Capitalize),
-        EmacsFn::QuotedInsert => out.quoted_insert = true,
-        EmacsFn::Complete => do_complete(shell, state, &mut out),
-        EmacsFn::AcceptLine => do_accept_line(shell, state, &mut out),
-        EmacsFn::InsertNewline => do_insert_newline(state),
-        EmacsFn::PreviousLine => do_vertical_step(state, -1, &mut out),
-        EmacsFn::NextLine => do_vertical_step(state, 1, &mut out),
-        EmacsFn::UpLineOrHistory => do_up_line_or_history(shell, state, &mut out),
-        EmacsFn::DownLineOrHistory => do_down_line_or_history(shell, state, &mut out),
-        EmacsFn::Undo => {
+        Command::BackwardDeleteChar => do_backward_delete_char(state, &mut out),
+        Command::DeleteChar => do_delete_char(state, &mut out),
+        Command::KillLine => do_kill_line(state),
+        Command::UnixLineDiscard => do_unix_line_discard(state),
+        Command::UnixWordRubout => do_unix_word_rubout(state),
+        Command::KillWord => do_kill_word(state),
+        Command::BackwardKillWord => do_backward_kill_word(state),
+        Command::Yank => do_yank(state, &mut out),
+        Command::TransposeChars => do_transpose_chars(state, &mut out),
+        Command::TransposeWords => do_transpose_words(state, &mut out),
+        Command::UpcaseWord => do_case_word(state, CaseOp::Upper),
+        Command::DowncaseWord => do_case_word(state, CaseOp::Lower),
+        Command::CapitalizeWord => do_case_word(state, CaseOp::Capitalize),
+        Command::QuotedInsert => out.quoted_insert = true,
+        Command::Complete => do_complete(shell, state, &mut out),
+        Command::AcceptLine => do_accept_line(shell, state, &mut out),
+        Command::InsertNewline => do_insert_newline(state),
+        Command::PreviousLine => do_vertical_step(state, -1, &mut out),
+        Command::NextLine => do_vertical_step(state, 1, &mut out),
+        Command::UpLineOrHistory => do_up_line_or_history(shell, state, &mut out),
+        Command::DownLineOrHistory => do_down_line_or_history(shell, state, &mut out),
+        Command::Undo => {
             if !state.undo.undo(&mut state.buf, &mut state.cursor) {
                 out.bell = true;
             }
         }
-        EmacsFn::Abort => {
+        Command::Abort => {
             // C-g's sole job (spec § 5.9) is to abort a composite action
             // (incremental search, `quoted-insert`). Those composites
             // are handled directly by the outer dispatch loop and never
@@ -143,7 +143,7 @@ pub(crate) fn apply(
             // abort — ring the bell.
             out.bell = true;
         }
-        EmacsFn::SendSigint => {
+        Command::SendSigint => {
             // C-c: emulate the "discard current line, prompt again"
             // behavior without actually raising SIGINT. The shell is
             // already handling SIGINT via its sigaction; raising it
@@ -157,22 +157,22 @@ pub(crate) fn apply(
             write_bytes(b"^C\r\n");
             state.draw_anchor.reset();
         }
-        EmacsFn::PreviousHistory => do_history_step(shell, state, -1, &mut out),
-        EmacsFn::NextHistory => do_history_step(shell, state, 1, &mut out),
-        EmacsFn::BeginningOfHistory => do_history_jump(shell, state, true),
-        EmacsFn::EndOfHistory => do_history_jump(shell, state, false),
-        EmacsFn::HistorySearchBackward => {
+        Command::PreviousHistory => do_history_step(shell, state, -1, &mut out),
+        Command::NextHistory => do_history_step(shell, state, 1, &mut out),
+        Command::BeginningOfHistory => do_history_jump(shell, state, true),
+        Command::EndOfHistory => do_history_jump(shell, state, false),
+        Command::HistorySearchBackward => {
             do_history_search_prefix(shell, state, Direction::Backward)
         }
-        EmacsFn::HistorySearchForward => do_history_search_prefix(shell, state, Direction::Forward),
-        EmacsFn::ReverseSearchHistory | EmacsFn::ForwardSearchHistory => {
+        Command::HistorySearchForward => do_history_search_prefix(shell, state, Direction::Forward),
+        Command::ReverseSearchHistory | Command::ForwardSearchHistory => {
             // These are handled by the outer dispatch loop as a
             // search-mini-buffer mode. Treat apply() being called for
             // them as a no-op so the dispatch loop can catch them
             // before we arrive here.
         }
-        EmacsFn::YankLastArg => do_yank_last_arg(shell, state, &mut out),
-        EmacsFn::EditAndExecuteCommand => {
+        Command::YankLastArg => do_yank_last_arg(shell, state, &mut out),
+        Command::EditAndExecuteCommand => {
             let tmp_path = editor_temp_path();
             if let Ok(fd) = sys::fs::open_file(
                 &tmp_path,
@@ -196,7 +196,7 @@ pub(crate) fn apply(
 /// `READLINE_POINT` exported as environment variables, then the
 /// buffer and cursor are restored from whatever the command assigned
 /// back. Unused flags in the outcome default to false.
-pub(crate) fn run_bind_x(shell: &mut Shell, state: &mut EmacsState, command: &[u8]) {
+pub(crate) fn run_bind_x(shell: &mut Shell, state: &mut EditState, command: &[u8]) {
     // Snapshot current line / point into env so the command can read
     // them.
     let cursor_str = crate::bstr::u64_to_bytes(state.cursor as u64);
@@ -242,28 +242,28 @@ pub(crate) fn run_bind_x(shell: &mut Shell, state: &mut EmacsState, command: &[u
 
 // --- helpers ----------------------------------------------------------
 
-fn is_kill_function(f: EmacsFn) -> bool {
+fn is_kill_function(f: Command) -> bool {
     matches!(
         f,
-        EmacsFn::KillLine
-            | EmacsFn::UnixLineDiscard
-            | EmacsFn::UnixWordRubout
-            | EmacsFn::KillWord
-            | EmacsFn::BackwardKillWord
+        Command::KillLine
+            | Command::UnixLineDiscard
+            | Command::UnixWordRubout
+            | Command::KillWord
+            | Command::BackwardKillWord
     )
 }
 
-fn is_line_nav_function(f: EmacsFn) -> bool {
+fn is_line_nav_function(f: Command) -> bool {
     matches!(
         f,
-        EmacsFn::PreviousLine
-            | EmacsFn::NextLine
-            | EmacsFn::UpLineOrHistory
-            | EmacsFn::DownLineOrHistory
+        Command::PreviousLine
+            | Command::NextLine
+            | Command::UpLineOrHistory
+            | Command::DownLineOrHistory
     )
 }
 
-fn do_self_insert(state: &mut EmacsState, byte: u8) {
+fn do_self_insert(state: &mut EditState, byte: u8) {
     state.insert_bytes_at_cursor(&[byte]);
 }
 
@@ -298,7 +298,7 @@ pub(super) fn logical_line_end(buf: &[u8], cursor: usize) -> usize {
 /// want a newline here" escape hatch — bound to Alt-Enter / Shift-Enter
 /// — so the user can compose a multi-line command even when the
 /// already-typed prefix happens to parse to a complete command.
-fn do_insert_newline(state: &mut EmacsState) {
+fn do_insert_newline(state: &mut EditState) {
     state.insert_bytes_at_cursor(b"\n");
 }
 
@@ -315,7 +315,7 @@ fn do_insert_newline(state: &mut EmacsState) {
 /// through ragged rows: a short row leaves the cursor parked on the
 /// trailing `\n`, but a subsequent step back into a long row restores
 /// the original column.
-fn do_vertical_step(state: &mut EmacsState, delta: i32, out: &mut Outcome) {
+fn do_vertical_step(state: &mut EditState, delta: i32, out: &mut Outcome) {
     let line_start = logical_line_start(&state.buf, state.cursor);
     let goal = *state.goal_column.get_or_insert(state.cursor - line_start);
 
@@ -354,7 +354,7 @@ fn do_vertical_step(state: &mut EmacsState, delta: i32, out: &mut Outcome) {
 /// helper used by the bare `previous-history` binding so behaviour
 /// is identical once the editor decides the arrow should mean
 /// "history".
-fn do_up_line_or_history(shell: &mut Shell, state: &mut EmacsState, out: &mut Outcome) {
+fn do_up_line_or_history(shell: &mut Shell, state: &mut EditState, out: &mut Outcome) {
     let line_start = logical_line_start(&state.buf, state.cursor);
     if line_start > 0 {
         do_vertical_step(state, -1, out);
@@ -368,7 +368,7 @@ fn do_up_line_or_history(shell: &mut Shell, state: &mut EmacsState, out: &mut Ou
 }
 
 /// Line-aware Down-arrow; mirror of [`do_up_line_or_history`].
-fn do_down_line_or_history(shell: &mut Shell, state: &mut EmacsState, out: &mut Outcome) {
+fn do_down_line_or_history(shell: &mut Shell, state: &mut EditState, out: &mut Outcome) {
     let row_end = logical_line_end(&state.buf, state.cursor);
     if row_end < state.buf.len() {
         do_vertical_step(state, 1, out);
@@ -395,7 +395,7 @@ fn do_down_line_or_history(shell: &mut Shell, state: &mut EmacsState, out: &mut 
 /// continuation row with the PS2 gutter and the user can keep typing
 /// (or use line-aware navigation to edit any earlier row of the same
 /// command).
-fn do_accept_line(shell: &mut Shell, state: &mut EmacsState, out: &mut Outcome) {
+fn do_accept_line(shell: &mut Shell, state: &mut EditState, out: &mut Outcome) {
     // Probe with `buf + "\n"` so a freshly-typed Enter at the bottom
     // of the buffer looks identical to what `repl.rs` would have
     // submitted between read_line calls. Cursor position is
@@ -413,7 +413,7 @@ fn do_accept_line(shell: &mut Shell, state: &mut EmacsState, out: &mut Outcome) 
     out.accepted = true;
 }
 
-fn do_backward_delete_char(state: &mut EmacsState, out: &mut Outcome) {
+fn do_backward_delete_char(state: &mut EditState, out: &mut Outcome) {
     if state.cursor == 0 {
         out.bell = true;
         return;
@@ -432,7 +432,7 @@ fn do_backward_delete_char(state: &mut EmacsState, out: &mut Outcome) {
     });
 }
 
-fn do_delete_char(state: &mut EmacsState, out: &mut Outcome) {
+fn do_delete_char(state: &mut EditState, out: &mut Outcome) {
     if state.cursor >= state.buf.len() {
         if state.buf.is_empty() {
             // C-d on empty line is EOF.
@@ -464,7 +464,7 @@ fn do_delete_char(state: &mut EmacsState, out: &mut Outcome) {
 /// onto the current one — this is the only way to undo an
 /// accidentally-inserted newline without resorting to backward-char +
 /// delete-char.
-fn do_kill_line(state: &mut EmacsState) {
+fn do_kill_line(state: &mut EditState) {
     let at = state.cursor;
     let row_end = logical_line_end(&state.buf, at);
     if at < row_end {
@@ -495,7 +495,7 @@ fn do_kill_line(state: &mut EmacsState) {
 /// of the buffer, and a second `unix-line-discard` press from
 /// column 0 consumes that `\n` and joins the current row onto the
 /// previous one.
-fn do_unix_line_discard(state: &mut EmacsState) {
+fn do_unix_line_discard(state: &mut EditState) {
     let at = state.cursor;
     let row_start = logical_line_start(&state.buf, at);
     if row_start < at {
@@ -522,7 +522,7 @@ fn do_unix_line_discard(state: &mut EmacsState) {
     }
 }
 
-fn do_unix_word_rubout(state: &mut EmacsState) {
+fn do_unix_word_rubout(state: &mut EditState) {
     let start = prev_word_boundary(&state.buf, state.cursor, WordClass::Whitespace);
     if start == state.cursor {
         return;
@@ -536,7 +536,7 @@ fn do_unix_word_rubout(state: &mut EmacsState) {
     state.kill.kill(killed, KillDirection::Backward);
 }
 
-fn do_kill_word(state: &mut EmacsState) {
+fn do_kill_word(state: &mut EditState) {
     let end = next_word_boundary(&state.buf, state.cursor, WordClass::AlnumUnderscore);
     if end == state.cursor {
         return;
@@ -549,7 +549,7 @@ fn do_kill_word(state: &mut EmacsState) {
     state.kill.kill(killed, KillDirection::Forward);
 }
 
-fn do_backward_kill_word(state: &mut EmacsState) {
+fn do_backward_kill_word(state: &mut EditState) {
     let start = prev_word_boundary(&state.buf, state.cursor, WordClass::AlnumUnderscore);
     if start == state.cursor {
         return;
@@ -563,7 +563,7 @@ fn do_backward_kill_word(state: &mut EmacsState) {
     state.kill.kill(killed, KillDirection::Backward);
 }
 
-fn do_yank(state: &mut EmacsState, out: &mut Outcome) {
+fn do_yank(state: &mut EditState, out: &mut Outcome) {
     if state.kill.is_empty() {
         out.bell = true;
         return;
@@ -578,7 +578,7 @@ fn do_yank(state: &mut EmacsState, out: &mut Outcome) {
     });
 }
 
-fn do_transpose_chars(state: &mut EmacsState, out: &mut Outcome) {
+fn do_transpose_chars(state: &mut EditState, out: &mut Outcome) {
     let len = state.buf.len();
     if len < 2 {
         out.bell = true;
@@ -619,7 +619,7 @@ fn do_transpose_chars(state: &mut EmacsState, out: &mut Outcome) {
     });
 }
 
-fn do_transpose_words(state: &mut EmacsState, out: &mut Outcome) {
+fn do_transpose_words(state: &mut EditState, out: &mut Outcome) {
     use super::super::editor::words::{is_word_char_at, is_word_char_before};
 
     let buf = state.buf.clone();
@@ -716,7 +716,7 @@ enum CaseOp {
     Capitalize,
 }
 
-fn do_case_word(state: &mut EmacsState, op: CaseOp) {
+fn do_case_word(state: &mut EditState, op: CaseOp) {
     let end = next_word_boundary(&state.buf, state.cursor, WordClass::AlnumUnderscore);
     if end == state.cursor {
         return;
@@ -783,7 +783,7 @@ fn apply_case(bytes: &[u8], op: CaseOp) -> Vec<u8> {
     out
 }
 
-fn do_history_step(shell: &Shell, state: &mut EmacsState, delta: i32, out: &mut Outcome) {
+fn do_history_step(shell: &Shell, state: &mut EditState, delta: i32, out: &mut Outcome) {
     let hist = shell.history();
     let len = hist.len();
     if len == 0 {
@@ -814,7 +814,7 @@ fn do_history_step(shell: &Shell, state: &mut EmacsState, delta: i32, out: &mut 
     state.undo.clear();
 }
 
-fn do_history_jump(shell: &Shell, state: &mut EmacsState, to_beginning: bool) {
+fn do_history_jump(shell: &Shell, state: &mut EditState, to_beginning: bool) {
     let hist = shell.history();
     if hist.is_empty() {
         return;
@@ -833,7 +833,7 @@ fn do_history_jump(shell: &Shell, state: &mut EmacsState, to_beginning: bool) {
     state.undo.clear();
 }
 
-fn do_history_search_prefix(shell: &Shell, state: &mut EmacsState, direction: Direction) {
+fn do_history_search_prefix(shell: &Shell, state: &mut EditState, direction: Direction) {
     let hist = shell.history();
     if hist.is_empty() {
         return;
@@ -864,14 +864,14 @@ fn do_history_search_prefix(shell: &Shell, state: &mut EmacsState, direction: Di
     }
 }
 
-fn do_yank_last_arg(shell: &Shell, state: &mut EmacsState, out: &mut Outcome) {
+fn do_yank_last_arg(shell: &Shell, state: &mut EditState, out: &mut Outcome) {
     let hist = shell.history();
     if hist.is_empty() {
         out.bell = true;
         return;
     }
     let walk = state.yank_last_arg.take().unwrap_or_default();
-    let new_offset = if state.last_fn == Some(EmacsFn::YankLastArg) {
+    let new_offset = if state.last_fn == Some(Command::YankLastArg) {
         walk.hist_offset + 1
     } else {
         1
@@ -884,7 +884,7 @@ fn do_yank_last_arg(shell: &Shell, state: &mut EmacsState, out: &mut Outcome) {
     let idx = hist.len() - new_offset;
     let last_arg = last_word_of(&hist[idx]);
     // Remove the previous yank if there was one.
-    if state.last_fn == Some(EmacsFn::YankLastArg) && walk.last_insert_len > 0 {
+    if state.last_fn == Some(Command::YankLastArg) && walk.last_insert_len > 0 {
         let start = walk.last_insert_at;
         let end = start + walk.last_insert_len;
         if end <= state.buf.len() {
@@ -1039,7 +1039,7 @@ struct Candidate {
     display: Vec<u8>,
 }
 
-fn do_complete(shell: &mut Shell, state: &mut EmacsState, out: &mut Outcome) {
+fn do_complete(shell: &mut Shell, state: &mut EditState, out: &mut Outcome) {
     // Classify the lexical context to the left of the cursor. Inside a
     // `#` line comment or right after a trailing backslash, the user's
     // TAB lands as a literal byte. Inside open quotes, completion still
@@ -1107,7 +1107,7 @@ fn do_complete(shell: &mut Shell, state: &mut EmacsState, out: &mut Outcome) {
         return;
     }
 
-    if state.last_fn == Some(EmacsFn::Complete) {
+    if state.last_fn == Some(Command::Complete) {
         list_candidates(&candidates);
         // The candidate grid scrolled the screen and parked the
         // cursor on a fresh row below it. The incremental-redraw
@@ -1144,7 +1144,7 @@ fn requote_for_kind(word: &[u8], kind: CompletionKind, mode: QuoteMode) -> Vec<u
 /// word `buf[word_start..word_start + old_prefix_len]`, move the cursor
 /// to the end of the replacement, and push a single undo entry.
 fn replace_prefix_with(
-    state: &mut EmacsState,
+    state: &mut EditState,
     word_start: usize,
     old_prefix_len: usize,
     replacement: &[u8],
@@ -1472,8 +1472,8 @@ mod tests {
     fn self_insert_appends_bytes() {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
-            let out = apply(&mut shell, &mut state, EmacsFn::SelfInsert, b'a');
+            let mut state = EditState::new(0x7f);
+            let out = apply(&mut shell, &mut state, Command::SelfInsert, b'a');
             assert!(!out.accepted);
             assert!(!out.bell);
             assert_eq!(state.buf, b"a");
@@ -1485,12 +1485,12 @@ mod tests {
     fn beginning_and_end_of_line() {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"hello".to_vec();
             state.cursor = 3;
-            apply(&mut shell, &mut state, EmacsFn::BeginningOfLine, 0);
+            apply(&mut shell, &mut state, Command::BeginningOfLine, 0);
             assert_eq!(state.cursor, 0);
-            apply(&mut shell, &mut state, EmacsFn::EndOfLine, 0);
+            apply(&mut shell, &mut state, Command::EndOfLine, 0);
             assert_eq!(state.cursor, 5);
         });
     }
@@ -1499,10 +1499,10 @@ mod tests {
     fn backward_delete_char_removes_previous() {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"abc".to_vec();
             state.cursor = 3;
-            let out = apply(&mut shell, &mut state, EmacsFn::BackwardDeleteChar, 0x7f);
+            let out = apply(&mut shell, &mut state, Command::BackwardDeleteChar, 0x7f);
             assert!(!out.bell);
             assert_eq!(state.buf, b"ab");
             assert_eq!(state.cursor, 2);
@@ -1513,8 +1513,8 @@ mod tests {
     fn delete_char_empty_signals_eof() {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
-            let out = apply(&mut shell, &mut state, EmacsFn::DeleteChar, 0x04);
+            let mut state = EditState::new(0x7f);
+            let out = apply(&mut shell, &mut state, Command::DeleteChar, 0x04);
             assert!(out.eof);
         });
     }
@@ -1529,21 +1529,21 @@ mod tests {
             crate::sys::test_support::set_test_locale_utf8();
 
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"am\xcc\x84b".to_vec();
             state.cursor = 4; // just after the macron (end of "m̄")
-            let out = apply(&mut shell, &mut state, EmacsFn::BackwardDeleteChar, 0x7f);
+            let out = apply(&mut shell, &mut state, Command::BackwardDeleteChar, 0x7f);
             assert!(!out.bell);
             assert_eq!(state.buf, b"ab");
             assert_eq!(state.cursor, 1);
 
             // Undo restores the full grapheme in one step.
-            apply(&mut shell, &mut state, EmacsFn::Undo, 0);
+            apply(&mut shell, &mut state, Command::Undo, 0);
             assert_eq!(state.buf, b"am\xcc\x84b");
 
             // Forward delete-char from before "m̄" wipes the grapheme.
             state.cursor = 1;
-            apply(&mut shell, &mut state, EmacsFn::DeleteChar, 0x04);
+            apply(&mut shell, &mut state, Command::DeleteChar, 0x04);
             assert_eq!(state.buf, b"ab");
             assert_eq!(state.cursor, 1);
         });
@@ -1553,13 +1553,13 @@ mod tests {
     fn kill_line_removes_tail_and_populates_kill_buffer() {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"hello world".to_vec();
             state.cursor = 5;
-            apply(&mut shell, &mut state, EmacsFn::KillLine, 0x0b);
+            apply(&mut shell, &mut state, Command::KillLine, 0x0b);
             assert_eq!(state.buf, b"hello");
             assert_eq!(state.kill.as_slice(), b" world");
-            apply(&mut shell, &mut state, EmacsFn::Yank, 0x19);
+            apply(&mut shell, &mut state, Command::Yank, 0x19);
             assert_eq!(state.buf, b"hello world");
         });
     }
@@ -1568,12 +1568,12 @@ mod tests {
     fn kill_word_and_yank() {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"foo bar baz".to_vec();
             state.cursor = 0;
-            apply(&mut shell, &mut state, EmacsFn::KillWord, 0x00);
+            apply(&mut shell, &mut state, Command::KillWord, 0x00);
             assert_eq!(state.buf, b"bar baz");
-            apply(&mut shell, &mut state, EmacsFn::Yank, 0x19);
+            apply(&mut shell, &mut state, Command::Yank, 0x19);
             assert_eq!(state.buf, b"foo bar baz");
         });
     }
@@ -1582,10 +1582,10 @@ mod tests {
     fn unix_word_rubout_is_whitespace_scoped() {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"path/to/foo".to_vec();
             state.cursor = state.buf.len();
-            apply(&mut shell, &mut state, EmacsFn::UnixWordRubout, 0x17);
+            apply(&mut shell, &mut state, Command::UnixWordRubout, 0x17);
             // whole word (no ws) is killed
             assert_eq!(state.buf, b"");
         });
@@ -1595,10 +1595,10 @@ mod tests {
     fn backward_kill_word_uses_alnum_boundary() {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"path/to/foo".to_vec();
             state.cursor = state.buf.len();
-            apply(&mut shell, &mut state, EmacsFn::BackwardKillWord, 0x7f);
+            apply(&mut shell, &mut state, Command::BackwardKillWord, 0x7f);
             assert_eq!(state.buf, b"path/to/");
         });
     }
@@ -1607,10 +1607,10 @@ mod tests {
     fn transpose_chars_swaps_last_two_at_eol() {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"abcd".to_vec();
             state.cursor = 4;
-            apply(&mut shell, &mut state, EmacsFn::TransposeChars, 0x14);
+            apply(&mut shell, &mut state, Command::TransposeChars, 0x14);
             assert_eq!(state.buf, b"abdc");
         });
     }
@@ -1623,12 +1623,12 @@ mod tests {
         assert_no_syscalls(|| {
             crate::sys::test_support::set_test_locale_utf8();
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"am\xcc\x84".to_vec();
             state.cursor = state.buf.len();
-            apply(&mut shell, &mut state, EmacsFn::TransposeChars, 0x14);
+            apply(&mut shell, &mut state, Command::TransposeChars, 0x14);
             assert_eq!(state.buf, b"m\xcc\x84a");
-            apply(&mut shell, &mut state, EmacsFn::Undo, 0);
+            apply(&mut shell, &mut state, Command::Undo, 0);
             assert_eq!(state.buf, b"am\xcc\x84");
         });
     }
@@ -1641,10 +1641,10 @@ mod tests {
         assert_no_syscalls(|| {
             crate::sys::test_support::set_test_locale_utf8();
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = "café déjà".as_bytes().to_vec();
             state.cursor = state.buf.len();
-            apply(&mut shell, &mut state, EmacsFn::TransposeWords, 0);
+            apply(&mut shell, &mut state, Command::TransposeWords, 0);
             assert_eq!(state.buf, "déjà café".as_bytes());
         });
     }
@@ -1657,14 +1657,14 @@ mod tests {
         assert_no_syscalls(|| {
             crate::sys::test_support::set_test_locale_utf8();
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             // Row 0: "é" (bytes c3 a9)   Row 1: "abcd"
             state.buf = "é\nabcd".as_bytes().to_vec();
             // Park on row 1 at byte column 1 (the 'b'); the goal column
             // 1 maps onto byte 1 of row 0, which is the a9 continuation
             // byte of "é". The snap must round it down to byte 0.
             state.cursor = 4; // 'b' in "abcd"
-            apply(&mut shell, &mut state, EmacsFn::PreviousLine, 0);
+            apply(&mut shell, &mut state, Command::PreviousLine, 0);
             assert_eq!(state.cursor, 0);
             assert_ne!(state.buf[state.cursor] & 0xC0, 0x80);
         });
@@ -1674,10 +1674,10 @@ mod tests {
     fn upcase_word_uppercases_alnum_run() {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"foo bar".to_vec();
             state.cursor = 0;
-            apply(&mut shell, &mut state, EmacsFn::UpcaseWord, 0);
+            apply(&mut shell, &mut state, Command::UpcaseWord, 0);
             assert_eq!(state.buf, b"FOO bar");
         });
     }
@@ -1686,10 +1686,10 @@ mod tests {
     fn downcase_word_lowercases_alnum_run() {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"FOO BAR".to_vec();
             state.cursor = 0;
-            apply(&mut shell, &mut state, EmacsFn::DowncaseWord, 0);
+            apply(&mut shell, &mut state, Command::DowncaseWord, 0);
             assert_eq!(state.buf, b"foo BAR");
         });
     }
@@ -1701,24 +1701,24 @@ mod tests {
         assert_no_syscalls(|| {
             crate::sys::test_support::set_test_locale_utf8();
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
 
             state.buf = "café".as_bytes().to_vec();
             state.cursor = 0;
-            apply(&mut shell, &mut state, EmacsFn::UpcaseWord, 0);
+            apply(&mut shell, &mut state, Command::UpcaseWord, 0);
             assert_eq!(state.buf, "CAFÉ".as_bytes());
             assert_eq!(state.cursor, state.buf.len());
-            apply(&mut shell, &mut state, EmacsFn::Undo, 0);
+            apply(&mut shell, &mut state, Command::Undo, 0);
             assert_eq!(state.buf, "café".as_bytes());
 
             state.buf = "ÄÖÜ".as_bytes().to_vec();
             state.cursor = 0;
-            apply(&mut shell, &mut state, EmacsFn::DowncaseWord, 0);
+            apply(&mut shell, &mut state, Command::DowncaseWord, 0);
             assert_eq!(state.buf, "äöü".as_bytes());
 
             state.buf = "éÉ".as_bytes().to_vec();
             state.cursor = 0;
-            apply(&mut shell, &mut state, EmacsFn::CapitalizeWord, 0);
+            apply(&mut shell, &mut state, Command::CapitalizeWord, 0);
             assert_eq!(state.buf, "Éé".as_bytes());
         });
     }
@@ -1727,10 +1727,10 @@ mod tests {
     fn capitalize_word_title_cases_first_letter() {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"foo bar".to_vec();
             state.cursor = 0;
-            apply(&mut shell, &mut state, EmacsFn::CapitalizeWord, 0);
+            apply(&mut shell, &mut state, Command::CapitalizeWord, 0);
             assert_eq!(state.buf, b"Foo bar");
         });
     }
@@ -1739,10 +1739,10 @@ mod tests {
     fn undo_reverses_self_insert_run() {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
-            apply(&mut shell, &mut state, EmacsFn::SelfInsert, b'h');
-            apply(&mut shell, &mut state, EmacsFn::SelfInsert, b'i');
-            apply(&mut shell, &mut state, EmacsFn::Undo, 0x1f);
+            let mut state = EditState::new(0x7f);
+            apply(&mut shell, &mut state, Command::SelfInsert, b'h');
+            apply(&mut shell, &mut state, Command::SelfInsert, b'i');
+            apply(&mut shell, &mut state, Command::Undo, 0x1f);
             assert_eq!(state.buf, b"");
         });
     }
@@ -1751,10 +1751,10 @@ mod tests {
     fn accept_line_sets_outcome_and_clears_undo() {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"echo".to_vec();
-            apply(&mut shell, &mut state, EmacsFn::SelfInsert, b'x');
-            let out = apply(&mut shell, &mut state, EmacsFn::AcceptLine, 0x0d);
+            apply(&mut shell, &mut state, Command::SelfInsert, b'x');
+            let out = apply(&mut shell, &mut state, Command::AcceptLine, 0x0d);
             assert!(out.accepted);
             assert_eq!(state.undo.len(), 0);
         });
@@ -1772,10 +1772,10 @@ mod tests {
         // editor itself.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"for i in 1 2 3".to_vec();
             state.cursor = state.buf.len();
-            let out = apply(&mut shell, &mut state, EmacsFn::AcceptLine, 0x0d);
+            let out = apply(&mut shell, &mut state, Command::AcceptLine, 0x0d);
             assert!(!out.accepted);
             assert_eq!(state.buf, b"for i in 1 2 3\n");
             assert_eq!(state.cursor, state.buf.len());
@@ -1789,10 +1789,10 @@ mod tests {
         // it off to the executor exactly the way a one-liner would.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"for i in 1 2 3\ndo echo $i\ndone".to_vec();
             state.cursor = state.buf.len();
-            let out = apply(&mut shell, &mut state, EmacsFn::AcceptLine, 0x0d);
+            let out = apply(&mut shell, &mut state, Command::AcceptLine, 0x0d);
             assert!(out.accepted);
         });
     }
@@ -1804,10 +1804,10 @@ mod tests {
         // buffer.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"foo\nbar baz\nqux".to_vec();
             state.cursor = 9;
-            apply(&mut shell, &mut state, EmacsFn::BeginningOfLine, 0x01);
+            apply(&mut shell, &mut state, Command::BeginningOfLine, 0x01);
             assert_eq!(state.cursor, 4);
         });
     }
@@ -1816,10 +1816,10 @@ mod tests {
     fn beginning_of_line_on_first_line_returns_zero() {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"hello\nworld".to_vec();
             state.cursor = 3;
-            apply(&mut shell, &mut state, EmacsFn::BeginningOfLine, 0x01);
+            apply(&mut shell, &mut state, Command::BeginningOfLine, 0x01);
             assert_eq!(state.cursor, 0);
         });
     }
@@ -1831,10 +1831,10 @@ mod tests {
         // back to row 0.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"foo\nbar\nqux".to_vec();
             state.cursor = 4;
-            apply(&mut shell, &mut state, EmacsFn::BeginningOfLine, 0x01);
+            apply(&mut shell, &mut state, Command::BeginningOfLine, 0x01);
             assert_eq!(state.cursor, 4);
         });
     }
@@ -1846,10 +1846,10 @@ mod tests {
         // KillLine consume the `\n` itself.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"foo\nbar baz\nqux".to_vec();
             state.cursor = 5;
-            apply(&mut shell, &mut state, EmacsFn::EndOfLine, 0x05);
+            apply(&mut shell, &mut state, Command::EndOfLine, 0x05);
             assert_eq!(state.cursor, 11);
         });
     }
@@ -1858,10 +1858,10 @@ mod tests {
     fn end_of_line_on_last_line_goes_to_buffer_end() {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"foo\nbar".to_vec();
             state.cursor = 4;
-            apply(&mut shell, &mut state, EmacsFn::EndOfLine, 0x05);
+            apply(&mut shell, &mut state, Command::EndOfLine, 0x05);
             assert_eq!(state.cursor, state.buf.len());
         });
     }
@@ -1873,10 +1873,10 @@ mod tests {
         // logical line.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"foo\nbar".to_vec();
             state.cursor = 3;
-            apply(&mut shell, &mut state, EmacsFn::EndOfLine, 0x05);
+            apply(&mut shell, &mut state, Command::EndOfLine, 0x05);
             assert_eq!(state.cursor, 3);
         });
     }
@@ -1887,10 +1887,10 @@ mod tests {
         // the cursor, regardless of where it is in the buffer.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"echo foo bar".to_vec();
             state.cursor = 8;
-            apply(&mut shell, &mut state, EmacsFn::InsertNewline, 0x0d);
+            apply(&mut shell, &mut state, Command::InsertNewline, 0x0d);
             assert_eq!(state.buf, b"echo foo\n bar");
             assert_eq!(state.cursor, 9);
         });
@@ -1904,11 +1904,11 @@ mod tests {
         // row 1, i.e. on top of the `\n` separating rows 1 and 2.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"first\nabcd\nthird row".to_vec();
             // cursor on "third row" at byte 14 → col 3.
             state.cursor = 14;
-            apply(&mut shell, &mut state, EmacsFn::PreviousLine, 0);
+            apply(&mut shell, &mut state, Command::PreviousLine, 0);
             assert_eq!(state.cursor, 9);
         });
     }
@@ -1917,10 +1917,10 @@ mod tests {
     fn previous_line_on_top_row_rings_bell_and_keeps_cursor() {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"only row".to_vec();
             state.cursor = 3;
-            let out = apply(&mut shell, &mut state, EmacsFn::PreviousLine, 0);
+            let out = apply(&mut shell, &mut state, Command::PreviousLine, 0);
             assert!(out.bell);
             assert_eq!(state.cursor, 3);
         });
@@ -1933,14 +1933,14 @@ mod tests {
         // through when the goal exceeded the middle row's length.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"longest row\nshort\nthird row".to_vec();
             // Start on the third row at col 8.
             state.cursor = 18 + 8;
-            apply(&mut shell, &mut state, EmacsFn::PreviousLine, 0);
+            apply(&mut shell, &mut state, Command::PreviousLine, 0);
             // Short row has 5 chars; cursor parks on the `\n`.
             assert_eq!(state.cursor, 17);
-            apply(&mut shell, &mut state, EmacsFn::NextLine, 0);
+            apply(&mut shell, &mut state, Command::NextLine, 0);
             // Back to col 8 on the third row.
             assert_eq!(state.cursor, 18 + 8);
         });
@@ -1952,12 +1952,12 @@ mod tests {
         // column so the next vertical step starts a fresh streak.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"row one\nrow two".to_vec();
             state.cursor = 11;
-            apply(&mut shell, &mut state, EmacsFn::PreviousLine, 0);
+            apply(&mut shell, &mut state, Command::PreviousLine, 0);
             assert!(state.goal_column.is_some());
-            apply(&mut shell, &mut state, EmacsFn::ForwardChar, 0);
+            apply(&mut shell, &mut state, Command::ForwardChar, 0);
             assert!(state.goal_column.is_none());
         });
     }
@@ -1970,10 +1970,10 @@ mod tests {
         // step rather than silently no-op.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"hello".to_vec();
             state.cursor = 3;
-            let out = apply(&mut shell, &mut state, EmacsFn::UpLineOrHistory, 0);
+            let out = apply(&mut shell, &mut state, Command::UpLineOrHistory, 0);
             assert!(out.bell);
             assert_eq!(state.buf, b"hello");
             assert_eq!(state.cursor, 3);
@@ -1985,10 +1985,10 @@ mod tests {
         // On a multi-row buffer, Down should move in-buffer first.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"first\nsecond".to_vec();
             state.cursor = 2;
-            apply(&mut shell, &mut state, EmacsFn::DownLineOrHistory, 0);
+            apply(&mut shell, &mut state, Command::DownLineOrHistory, 0);
             assert_eq!(state.cursor, 6 + 2);
         });
     }
@@ -2003,10 +2003,10 @@ mod tests {
         // a newline forever on a doomed parse) would trap the user.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"echo (broken".to_vec();
             state.cursor = state.buf.len();
-            let out = apply(&mut shell, &mut state, EmacsFn::AcceptLine, 0x0d);
+            let out = apply(&mut shell, &mut state, Command::AcceptLine, 0x0d);
             assert!(out.accepted);
         });
     }
@@ -2018,10 +2018,10 @@ mod tests {
         // leaves the buffer untouched.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"abc".to_vec();
             state.cursor = 3;
-            let out = apply(&mut shell, &mut state, EmacsFn::Abort, 0x07);
+            let out = apply(&mut shell, &mut state, Command::Abort, 0x07);
             assert!(out.bell);
             assert_eq!(state.buf, b"abc");
             assert_eq!(state.cursor, 3);
@@ -2036,16 +2036,16 @@ mod tests {
                 b"one".to_vec().into_boxed_slice(),
                 b"two".to_vec().into_boxed_slice(),
             ];
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"draft".to_vec();
             state.cursor = 5;
-            apply(&mut shell, &mut state, EmacsFn::PreviousHistory, 0x10);
+            apply(&mut shell, &mut state, Command::PreviousHistory, 0x10);
             assert_eq!(state.buf, b"two");
-            apply(&mut shell, &mut state, EmacsFn::PreviousHistory, 0x10);
+            apply(&mut shell, &mut state, Command::PreviousHistory, 0x10);
             assert_eq!(state.buf, b"one");
-            apply(&mut shell, &mut state, EmacsFn::NextHistory, 0x0e);
+            apply(&mut shell, &mut state, Command::NextHistory, 0x0e);
             assert_eq!(state.buf, b"two");
-            apply(&mut shell, &mut state, EmacsFn::NextHistory, 0x0e);
+            apply(&mut shell, &mut state, Command::NextHistory, 0x0e);
             assert_eq!(state.buf, b"draft");
         });
     }
@@ -2055,10 +2055,10 @@ mod tests {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
             *shell.history_mut() = vec![b"echo hello world".to_vec().into_boxed_slice()];
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"cmd ".to_vec();
             state.cursor = 4;
-            apply(&mut shell, &mut state, EmacsFn::YankLastArg, 0);
+            apply(&mut shell, &mut state, Command::YankLastArg, 0);
             assert_eq!(state.buf, b"cmd world");
         });
     }
@@ -2067,11 +2067,11 @@ mod tests {
     fn kill_buffer_appends_on_consecutive_kill_functions() {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"foo bar baz".to_vec();
             state.cursor = 0;
-            apply(&mut shell, &mut state, EmacsFn::KillWord, 0);
-            apply(&mut shell, &mut state, EmacsFn::KillWord, 0);
+            apply(&mut shell, &mut state, Command::KillWord, 0);
+            apply(&mut shell, &mut state, Command::KillWord, 0);
             assert_eq!(state.kill.as_slice(), b"foo bar ");
         });
     }
@@ -2080,14 +2080,14 @@ mod tests {
     fn non_kill_function_resets_kill_append() {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"foo".to_vec();
             state.cursor = 0;
-            apply(&mut shell, &mut state, EmacsFn::KillWord, 0);
-            apply(&mut shell, &mut state, EmacsFn::ForwardChar, 0);
+            apply(&mut shell, &mut state, Command::KillWord, 0);
+            apply(&mut shell, &mut state, Command::ForwardChar, 0);
             state.buf = b"bar".to_vec();
             state.cursor = 0;
-            apply(&mut shell, &mut state, EmacsFn::KillWord, 0);
+            apply(&mut shell, &mut state, Command::KillWord, 0);
             assert_eq!(state.kill.as_slice(), b"bar");
         });
     }
@@ -2096,8 +2096,8 @@ mod tests {
     fn quoted_insert_sets_outcome_flag() {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
-            let out = apply(&mut shell, &mut state, EmacsFn::QuotedInsert, 0x11);
+            let mut state = EditState::new(0x7f);
+            let out = apply(&mut shell, &mut state, Command::QuotedInsert, 0x11);
             assert!(out.quoted_insert);
         });
     }
@@ -2111,10 +2111,10 @@ mod tests {
         // intact so the user can recover the kill with a single yank.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"foo\nbar baz\nqux".to_vec();
             state.cursor = 4;
-            apply(&mut shell, &mut state, EmacsFn::KillLine, 0x0b);
+            apply(&mut shell, &mut state, Command::KillLine, 0x0b);
             assert_eq!(state.buf, b"foo\n\nqux");
             assert_eq!(state.kill.as_slice(), b"bar baz");
         });
@@ -2129,10 +2129,10 @@ mod tests {
         // to delete-char.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"foo\nbar".to_vec();
             state.cursor = 3;
-            apply(&mut shell, &mut state, EmacsFn::KillLine, 0x0b);
+            apply(&mut shell, &mut state, Command::KillLine, 0x0b);
             assert_eq!(state.buf, b"foobar");
             assert_eq!(state.cursor, 3);
             assert_eq!(state.kill.as_slice(), b"\n");
@@ -2145,10 +2145,10 @@ mod tests {
         // current logical line. The preceding row is left alone.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"foo\nbar baz\nqux".to_vec();
             state.cursor = 8;
-            apply(&mut shell, &mut state, EmacsFn::UnixLineDiscard, 0x15);
+            apply(&mut shell, &mut state, Command::UnixLineDiscard, 0x15);
             assert_eq!(state.buf, b"foo\nbaz\nqux");
             assert_eq!(state.cursor, 4);
             assert_eq!(state.kill.as_slice(), b"bar ");
@@ -2161,10 +2161,10 @@ mod tests {
         // row onto the previous one by killing just the `\n` above.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"foo\nbar".to_vec();
             state.cursor = 4;
-            apply(&mut shell, &mut state, EmacsFn::UnixLineDiscard, 0x15);
+            apply(&mut shell, &mut state, Command::UnixLineDiscard, 0x15);
             assert_eq!(state.buf, b"foobar");
             assert_eq!(state.cursor, 3);
             assert_eq!(state.kill.as_slice(), b"\n");
@@ -2178,10 +2178,10 @@ mod tests {
         // is the only branch where `state.kill` stays untouched.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"abc".to_vec();
             state.cursor = state.buf.len();
-            apply(&mut shell, &mut state, EmacsFn::KillLine, 0x0b);
+            apply(&mut shell, &mut state, Command::KillLine, 0x0b);
             assert_eq!(state.buf, b"abc");
             assert!(state.kill.is_empty());
             assert_eq!(state.undo.len(), 0);
@@ -2195,10 +2195,10 @@ mod tests {
         // kill state.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"abc".to_vec();
             state.cursor = 0;
-            apply(&mut shell, &mut state, EmacsFn::UnixLineDiscard, 0x15);
+            apply(&mut shell, &mut state, Command::UnixLineDiscard, 0x15);
             assert_eq!(state.buf, b"abc");
             assert!(state.kill.is_empty());
             assert_eq!(state.undo.len(), 0);
@@ -2212,10 +2212,10 @@ mod tests {
         // kill untouched.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"   hello".to_vec();
             state.cursor = 0;
-            apply(&mut shell, &mut state, EmacsFn::UnixWordRubout, 0x17);
+            apply(&mut shell, &mut state, Command::UnixWordRubout, 0x17);
             assert_eq!(state.buf, b"   hello");
             assert!(state.kill.is_empty());
             assert_eq!(state.undo.len(), 0);
@@ -2228,10 +2228,10 @@ mod tests {
         // exit before touching the undo / kill buffer.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"abc".to_vec();
             state.cursor = state.buf.len();
-            apply(&mut shell, &mut state, EmacsFn::KillWord, 0);
+            apply(&mut shell, &mut state, Command::KillWord, 0);
             assert_eq!(state.buf, b"abc");
             assert!(state.kill.is_empty());
             assert_eq!(state.undo.len(), 0);
@@ -2244,10 +2244,10 @@ mod tests {
         // byte 0 leaves state untouched.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"abc".to_vec();
             state.cursor = 0;
-            apply(&mut shell, &mut state, EmacsFn::BackwardKillWord, 0x7f);
+            apply(&mut shell, &mut state, Command::BackwardKillWord, 0x7f);
             assert_eq!(state.buf, b"abc");
             assert!(state.kill.is_empty());
             assert_eq!(state.undo.len(), 0);
@@ -2260,10 +2260,10 @@ mod tests {
         // and make no buffer / cursor changes (spec § 5.7).
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"abc".to_vec();
             state.cursor = 2;
-            let out = apply(&mut shell, &mut state, EmacsFn::Yank, 0x19);
+            let out = apply(&mut shell, &mut state, Command::Yank, 0x19);
             assert!(out.bell);
             assert_eq!(state.buf, b"abc");
             assert_eq!(state.cursor, 2);
@@ -2274,10 +2274,10 @@ mod tests {
     fn forward_char_at_eol_rings_bell() {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"abc".to_vec();
             state.cursor = state.buf.len();
-            let out = apply(&mut shell, &mut state, EmacsFn::ForwardChar, 0x06);
+            let out = apply(&mut shell, &mut state, Command::ForwardChar, 0x06);
             assert!(out.bell);
             assert_eq!(state.cursor, 3);
         });
@@ -2287,10 +2287,10 @@ mod tests {
     fn backward_char_at_sol_rings_bell() {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"abc".to_vec();
             state.cursor = 0;
-            let out = apply(&mut shell, &mut state, EmacsFn::BackwardChar, 0x02);
+            let out = apply(&mut shell, &mut state, Command::BackwardChar, 0x02);
             assert!(out.bell);
             assert_eq!(state.cursor, 0);
         });
@@ -2305,23 +2305,23 @@ mod tests {
         assert_no_syscalls(|| {
             crate::sys::test_support::set_test_locale_utf8();
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             // "xm̄y" = x, m, U+0304, y  → bytes [x, m, cc, 84, y].
             state.buf = b"xm\xcc\x84y".to_vec();
             state.cursor = 0;
 
-            apply(&mut shell, &mut state, EmacsFn::ForwardChar, 0x06);
+            apply(&mut shell, &mut state, Command::ForwardChar, 0x06);
             assert_eq!(state.cursor, 1, "first step lands after 'x'");
-            apply(&mut shell, &mut state, EmacsFn::ForwardChar, 0x06);
+            apply(&mut shell, &mut state, Command::ForwardChar, 0x06);
             assert_eq!(state.cursor, 4, "second step clears the whole 'm̄' grapheme");
-            apply(&mut shell, &mut state, EmacsFn::ForwardChar, 0x06);
+            apply(&mut shell, &mut state, Command::ForwardChar, 0x06);
             assert_eq!(state.cursor, 5, "third step lands after 'y'");
 
-            apply(&mut shell, &mut state, EmacsFn::BackwardChar, 0x02);
+            apply(&mut shell, &mut state, Command::BackwardChar, 0x02);
             assert_eq!(state.cursor, 4, "back over 'y'");
-            apply(&mut shell, &mut state, EmacsFn::BackwardChar, 0x02);
+            apply(&mut shell, &mut state, Command::BackwardChar, 0x02);
             assert_eq!(state.cursor, 1, "back over the whole 'm̄' grapheme");
-            apply(&mut shell, &mut state, EmacsFn::BackwardChar, 0x02);
+            apply(&mut shell, &mut state, Command::BackwardChar, 0x02);
             assert_eq!(state.cursor, 0, "back over 'x'");
         });
     }
@@ -2335,10 +2335,10 @@ mod tests {
         // buffer alone.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"a".to_vec();
             state.cursor = 1;
-            let out = apply(&mut shell, &mut state, EmacsFn::TransposeChars, 0x14);
+            let out = apply(&mut shell, &mut state, Command::TransposeChars, 0x14);
             assert!(out.bell);
             assert_eq!(state.buf, b"a");
         });
@@ -2351,10 +2351,10 @@ mod tests {
         // bell rather than corrupting the buffer.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"abc".to_vec();
             state.cursor = 0;
-            let out = apply(&mut shell, &mut state, EmacsFn::TransposeChars, 0x14);
+            let out = apply(&mut shell, &mut state, Command::TransposeChars, 0x14);
             assert!(out.bell);
             assert_eq!(state.buf, b"abc");
         });
@@ -2366,10 +2366,10 @@ mod tests {
         // them and moves the cursor past the swap.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"abcd".to_vec();
             state.cursor = 2;
-            apply(&mut shell, &mut state, EmacsFn::TransposeChars, 0x14);
+            apply(&mut shell, &mut state, Command::TransposeChars, 0x14);
             assert_eq!(state.buf, b"acbd");
             assert_eq!(state.cursor, 3);
         });
@@ -2382,10 +2382,10 @@ mod tests {
         // left-hand operand.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"one two three".to_vec();
             state.cursor = 6;
-            apply(&mut shell, &mut state, EmacsFn::TransposeWords, 0x14);
+            apply(&mut shell, &mut state, Command::TransposeWords, 0x14);
             assert_eq!(state.buf, b"two one three");
         });
     }
@@ -2395,10 +2395,10 @@ mod tests {
         // No left-hand word available → bell, no mutation.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"solo".to_vec();
             state.cursor = state.buf.len();
-            let out = apply(&mut shell, &mut state, EmacsFn::TransposeWords, 0x14);
+            let out = apply(&mut shell, &mut state, Command::TransposeWords, 0x14);
             assert!(out.bell);
             assert_eq!(state.buf, b"solo");
         });
@@ -2415,10 +2415,10 @@ mod tests {
         // that otherwise would be unreachable.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"   hello".to_vec();
             state.cursor = 0;
-            let out = apply(&mut shell, &mut state, EmacsFn::TransposeWords, 0x14);
+            let out = apply(&mut shell, &mut state, Command::TransposeWords, 0x14);
             assert!(out.bell);
             assert_eq!(state.buf, b"   hello");
         });
@@ -2430,10 +2430,10 @@ mod tests {
         // further word ahead → no operands available, bell must fire.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"   ".to_vec();
             state.cursor = state.buf.len();
-            let out = apply(&mut shell, &mut state, EmacsFn::TransposeWords, 0x14);
+            let out = apply(&mut shell, &mut state, Command::TransposeWords, 0x14);
             assert!(out.bell);
             assert_eq!(state.buf, b"   ");
         });
@@ -2448,10 +2448,10 @@ mod tests {
         // an undo entry.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"abc".to_vec();
             state.cursor = state.buf.len();
-            apply(&mut shell, &mut state, EmacsFn::UpcaseWord, 0);
+            apply(&mut shell, &mut state, Command::UpcaseWord, 0);
             assert_eq!(state.buf, b"abc");
             assert_eq!(state.undo.len(), 0);
         });
@@ -2464,8 +2464,8 @@ mod tests {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
             shell.history_mut().clear();
-            let mut state = EmacsState::new(0x7f);
-            let out = apply(&mut shell, &mut state, EmacsFn::PreviousHistory, 0x10);
+            let mut state = EditState::new(0x7f);
+            let out = apply(&mut shell, &mut state, Command::PreviousHistory, 0x10);
             assert!(out.bell);
         });
     }
@@ -2477,8 +2477,8 @@ mod tests {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
             *shell.history_mut() = vec![b"one".to_vec().into_boxed_slice()];
-            let mut state = EmacsState::new(0x7f);
-            let out = apply(&mut shell, &mut state, EmacsFn::NextHistory, 0x0e);
+            let mut state = EditState::new(0x7f);
+            let out = apply(&mut shell, &mut state, Command::NextHistory, 0x0e);
             assert!(out.bell);
         });
     }
@@ -2488,9 +2488,9 @@ mod tests {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
             shell.history_mut().clear();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"draft".to_vec();
-            apply(&mut shell, &mut state, EmacsFn::BeginningOfHistory, 0);
+            apply(&mut shell, &mut state, Command::BeginningOfHistory, 0);
             assert_eq!(state.buf, b"draft");
             assert!(state.hist_index.is_none());
         });
@@ -2507,13 +2507,13 @@ mod tests {
                 b"oldest".to_vec().into_boxed_slice(),
                 b"newer".to_vec().into_boxed_slice(),
             ];
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"draft".to_vec();
             state.cursor = 5;
-            apply(&mut shell, &mut state, EmacsFn::BeginningOfHistory, 0);
+            apply(&mut shell, &mut state, Command::BeginningOfHistory, 0);
             assert_eq!(state.buf, b"oldest");
             assert_eq!(state.hist_index, Some(0));
-            apply(&mut shell, &mut state, EmacsFn::EndOfHistory, 0);
+            apply(&mut shell, &mut state, Command::EndOfHistory, 0);
             assert_eq!(state.buf, b"draft");
             assert!(state.hist_index.is_none());
         });
@@ -2534,10 +2534,10 @@ mod tests {
                 b"ls -la".to_vec().into_boxed_slice(),
                 b"echo world".to_vec().into_boxed_slice(),
             ];
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"ec".to_vec();
             state.cursor = 2;
-            apply(&mut shell, &mut state, EmacsFn::HistorySearchBackward, 0);
+            apply(&mut shell, &mut state, Command::HistorySearchBackward, 0);
             assert_eq!(state.buf, b"echo world");
             assert_eq!(state.hist_index, Some(2));
             assert_eq!(state.cursor, 2);
@@ -2556,11 +2556,11 @@ mod tests {
                 b"ls -la".to_vec().into_boxed_slice(),
                 b"echo world".to_vec().into_boxed_slice(),
             ];
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"ec".to_vec();
             state.cursor = 2;
             state.hist_index = Some(2);
-            apply(&mut shell, &mut state, EmacsFn::HistorySearchBackward, 0);
+            apply(&mut shell, &mut state, Command::HistorySearchBackward, 0);
             assert_eq!(state.buf, b"echo hello");
             assert_eq!(state.hist_index, Some(0));
         });
@@ -2579,10 +2579,10 @@ mod tests {
                 b"ls -la".to_vec().into_boxed_slice(),
                 b"echo world".to_vec().into_boxed_slice(),
             ];
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"ec".to_vec();
             state.cursor = 2;
-            apply(&mut shell, &mut state, EmacsFn::HistorySearchForward, 0);
+            apply(&mut shell, &mut state, Command::HistorySearchForward, 0);
             assert_eq!(state.buf, b"echo world");
             assert_eq!(state.hist_index, Some(2));
         });
@@ -2593,10 +2593,10 @@ mod tests {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
             shell.history_mut().clear();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"ec".to_vec();
             state.cursor = 2;
-            apply(&mut shell, &mut state, EmacsFn::HistorySearchBackward, 0);
+            apply(&mut shell, &mut state, Command::HistorySearchBackward, 0);
             assert_eq!(state.buf, b"ec");
             assert!(state.hist_index.is_none());
         });
@@ -2607,10 +2607,10 @@ mod tests {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
             *shell.history_mut() = vec![b"ls".to_vec().into_boxed_slice()];
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"zz".to_vec();
             state.cursor = 2;
-            apply(&mut shell, &mut state, EmacsFn::HistorySearchBackward, 0);
+            apply(&mut shell, &mut state, Command::HistorySearchBackward, 0);
             assert_eq!(state.buf, b"zz");
             assert!(state.hist_index.is_none());
         });
@@ -2623,8 +2623,8 @@ mod tests {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
             shell.history_mut().clear();
-            let mut state = EmacsState::new(0x7f);
-            let out = apply(&mut shell, &mut state, EmacsFn::YankLastArg, 0);
+            let mut state = EditState::new(0x7f);
+            let out = apply(&mut shell, &mut state, Command::YankLastArg, 0);
             assert!(out.bell);
         });
     }
@@ -2640,12 +2640,12 @@ mod tests {
                 b"echo older_last".to_vec().into_boxed_slice(),
                 b"echo newer_last".to_vec().into_boxed_slice(),
             ];
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"cmd ".to_vec();
             state.cursor = 4;
-            apply(&mut shell, &mut state, EmacsFn::YankLastArg, 0);
+            apply(&mut shell, &mut state, Command::YankLastArg, 0);
             assert_eq!(state.buf, b"cmd newer_last");
-            apply(&mut shell, &mut state, EmacsFn::YankLastArg, 0);
+            apply(&mut shell, &mut state, Command::YankLastArg, 0);
             assert_eq!(state.buf, b"cmd older_last");
         });
     }
@@ -2658,12 +2658,12 @@ mod tests {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
             *shell.history_mut() = vec![b"echo one".to_vec().into_boxed_slice()];
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"cmd ".to_vec();
             state.cursor = 4;
-            apply(&mut shell, &mut state, EmacsFn::YankLastArg, 0);
+            apply(&mut shell, &mut state, Command::YankLastArg, 0);
             assert_eq!(state.buf, b"cmd one");
-            let out = apply(&mut shell, &mut state, EmacsFn::YankLastArg, 0);
+            let out = apply(&mut shell, &mut state, Command::YankLastArg, 0);
             assert!(out.bell);
             assert!(state.yank_last_arg.is_some());
         });
@@ -3041,18 +3041,18 @@ mod tests {
         // keeps working.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"preserved".to_vec();
             state.cursor = 3;
-            let out1 = apply(&mut shell, &mut state, EmacsFn::ReverseSearchHistory, 0);
+            let out1 = apply(&mut shell, &mut state, Command::ReverseSearchHistory, 0);
             assert!(!out1.bell);
             assert!(!out1.accepted);
             assert_eq!(state.buf, b"preserved");
             assert_eq!(state.cursor, 3);
-            assert_eq!(state.last_fn, Some(EmacsFn::ReverseSearchHistory));
-            let out2 = apply(&mut shell, &mut state, EmacsFn::ForwardSearchHistory, 0);
+            assert_eq!(state.last_fn, Some(Command::ReverseSearchHistory));
+            let out2 = apply(&mut shell, &mut state, Command::ForwardSearchHistory, 0);
             assert!(!out2.bell);
-            assert_eq!(state.last_fn, Some(EmacsFn::ForwardSearchHistory));
+            assert_eq!(state.last_fn, Some(Command::ForwardSearchHistory));
         });
     }
 
@@ -3075,9 +3075,9 @@ mod tests {
             ],
             || {
                 let mut shell = test_shell();
-                let mut state = EmacsState::new(0x7f);
+                let mut state = EditState::new(0x7f);
                 state.buf = b"hello".to_vec();
-                let out = apply(&mut shell, &mut state, EmacsFn::EditAndExecuteCommand, 0);
+                let out = apply(&mut shell, &mut state, Command::EditAndExecuteCommand, 0);
                 assert_eq!(
                     out.edit_and_execute.as_deref(),
                     Some(&b"/tmp/reef-edit-7777"[..])
@@ -3102,8 +3102,8 @@ mod tests {
             ],
             || {
                 let mut shell = test_shell();
-                let mut state = EmacsState::new(0x7f);
-                let out = apply(&mut shell, &mut state, EmacsFn::EditAndExecuteCommand, 0);
+                let mut state = EditState::new(0x7f);
+                let out = apply(&mut shell, &mut state, Command::EditAndExecuteCommand, 0);
                 assert_eq!(
                     out.edit_and_execute.as_deref(),
                     Some(&b"/tmp/reef-edit-4321"[..])
@@ -3121,7 +3121,7 @@ mod tests {
         // variables to simulate what the external command would do.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"original".to_vec();
             state.cursor = 8;
             // Pre-populate the "restored" values so `run_bind_x` reads
@@ -3156,7 +3156,7 @@ mod tests {
             let mut shell = test_shell();
             shell.env_mut().remove(b"READLINE_LINE");
             shell.env_mut().remove(b"READLINE_POINT");
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"x".to_vec();
             run_bind_x(&mut shell, &mut state, b":");
             assert!(shell.get_var(b"READLINE_LINE").is_none());
@@ -3172,7 +3172,7 @@ mod tests {
         // cursor remains at its previous position.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"abc".to_vec();
             state.cursor = 2;
             run_bind_x(
@@ -3193,7 +3193,7 @@ mod tests {
         // we use a command line that sets both via `export`.
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            let mut state = EmacsState::new(0x7f);
+            let mut state = EditState::new(0x7f);
             state.buf = b"abc".to_vec();
             state.cursor = 1;
             // `execute_string` runs the command in the shell. This

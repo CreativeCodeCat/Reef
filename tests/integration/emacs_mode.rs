@@ -191,30 +191,6 @@ fn set_plus_o_emacs_disables_and_reports_off() {
     );
 }
 
-/// § 2.2: Enabling vi disables emacs (mutual exclusion, reverse
-/// direction of the existing test).
-#[test]
-fn set_o_vi_turns_off_emacs() {
-    let Some(mut pty) = spawn_or_skip() else {
-        return;
-    };
-    let _ = drain_until_contains(&mut pty, b"$ ");
-    pty.send(b"set -o emacs\n");
-    pty.send(b"set -o vi\n");
-    pty.send(b"set -o | grep -E '^(vi|emacs) '\n");
-    pty.send(END_SENTINEL_INPUT);
-    let out = drain_until_contains(&mut pty, b"END\r\n");
-    let _ = pty.exit_and_wait();
-    let text = String::from_utf8_lossy(&out);
-    let vi_line = text.lines().find(|l| l.starts_with("vi ")).unwrap_or("");
-    let em_line = text.lines().find(|l| l.starts_with("emacs ")).unwrap_or("");
-    assert!(vi_line.contains("on"), "vi should be on: {vi_line:?}");
-    assert!(
-        em_line.contains("off"),
-        "emacs should be off after enabling vi: {em_line:?}"
-    );
-}
-
 /// § 2.3: Non-interactive shells accept `set -o emacs` (the reportable
 /// state updates) but no raw mode is attempted. Verified via the
 /// non-PTY `-c` entry point: the shell must not fail and must report
@@ -1267,99 +1243,11 @@ fn ctrl_underscore_undoes_self_insert_run() {
 }
 
 // =====================================================================
-// § 15.11 / inputrc.md: input-meta and output-meta accepted silently.
 // =====================================================================
-
-/// The inputrc parser accepts `input-meta` and `output-meta` without
-/// diagnostic even though they have no runtime effect. We feed an
-/// inputrc snippet via `bind -f` and assert that the load reports
-/// success with no error on stderr.
-#[test]
-fn input_meta_and_output_meta_accepted_without_diagnostic() {
-    let Some(mut pty) = spawn_or_skip() else {
-        return;
-    };
-    let _ = drain_until_contains(&mut pty, b"$ ");
-    let path = format!("/tmp/reef-emacs-meta-{}", std::process::id());
-    std::fs::write(
-        &path,
-        b"set input-meta on\nset output-meta on\nset meta-flag on\n",
-    )
-    .expect("write rc");
-    // Run `bind -f <path> 2>&1; printf END`. We expect no "unknown
-    // variable" text to appear in the transcript.
-    let cmd = format!("bind -f {path} 2>&1; printf '\\105\\116\\104\\012'\n");
-    pty.send(cmd.as_bytes());
-    let out = drain_until_contains(&mut pty, b"END\r\n");
-    let _ = pty.exit_and_wait();
-    let _ = std::fs::remove_file(&path);
-    let text = String::from_utf8_lossy(&out);
-    assert!(
-        !text.contains("unknown variable"),
-        "input-meta/output-meta should parse without `unknown variable` diagnostic: {text:?}"
-    );
-}
-
-/// § 15.14: `$if term=...` is recognized. A term test that matches
-/// should install its bindings; one that doesn't should be silently
-/// skipped with no diagnostic.
-#[test]
-fn if_term_directive_gates_bindings_without_diagnostic() {
-    let Some(mut pty) = spawn_or_skip() else {
-        return;
-    };
-    let _ = drain_until_contains(&mut pty, b"$ ");
-    let path = format!("/tmp/reef-emacs-term-{}", std::process::id());
-    // The PTY harness sets TERM=dumb, so `term=dumb` should match
-    // and `term=rxvt` should not. Neither should produce a diagnostic.
-    std::fs::write(
-        &path,
-        b"$if term=dumb\n\"\\C-xq\": accept-line\n$endif\n\
-          $if term=rxvt\n\"\\C-xr\": accept-line\n$endif\n",
-    )
-    .expect("write rc");
-    let cmd = format!(
-        "bind -f {path} 2>&1; bind -p | grep -E '^\"\\\\\\\\C-x[qr]\"'; printf '\\105\\116\\104\\012'\n"
-    );
-    pty.send(cmd.as_bytes());
-    let out = drain_until_contains(&mut pty, b"END\r\n");
-    let _ = pty.exit_and_wait();
-    let _ = std::fs::remove_file(&path);
-    let text = String::from_utf8_lossy(&out);
-    assert!(
-        !text.contains("unknown") && !text.contains("$if test"),
-        "`$if term=...` must not produce a diagnostic: {text:?}"
-    );
-}
 
 // =====================================================================
 // Existing coverage that is retained verbatim.
 // =====================================================================
-
-/// § 2.2: enabling emacs turns off vi (kept from the prior suite).
-#[test]
-fn emacs_mode_turns_off_vi_mode() {
-    let Some(mut pty) = spawn_or_skip() else {
-        return;
-    };
-    let _ = drain_until_contains(&mut pty, b"$ ");
-    pty.send(b"set -o vi\n");
-    pty.send(b"set +o emacs\n");
-    pty.send(b"set -o emacs\n");
-    pty.send(b"set -o | grep -E '^(vi|emacs) '; printf '\\105\\116\\104\\012'\n");
-    let out = drain_until_contains(&mut pty, b"END\r\n");
-    let _ = pty.exit_and_wait();
-    let text = String::from_utf8_lossy(&out);
-    assert!(
-        text.contains("emacs"),
-        "expected emacs listed as on: {text:?}"
-    );
-    let vi_line = text.lines().find(|l| l.starts_with("vi ")).unwrap_or("");
-    assert!(
-        vi_line.contains("off"),
-        "vi should be disabled after later `set -o emacs`: {vi_line:?}"
-    );
-}
 
 /// Smoke test — the prior suite's "self-insert + accept submits".
 #[test]
@@ -1542,8 +1430,8 @@ fn ctrl_j_accepts_line() {
 
 /// `C-f` at end-of-buffer shall ring the bell.
 ///
-/// **Implementation gap (2026-04-19).** `EmacsFn::ForwardChar` in
-/// `src/interactive/emacs_editing/functions.rs` clamps the cursor to
+/// **Implementation gap (2026-04-19).** `Command::ForwardChar` in
+/// `src/interactive/line_editor/functions.rs` clamps the cursor to
 /// `state.buf.len()`; spec § 5.1 mandates a bell.
 #[test]
 fn ctrl_f_at_end_of_buffer_rings_bell() {
@@ -3146,42 +3034,9 @@ fn start_kbd_macro_binding_rejected_as_unknown_function() {
     assert_bind_rejects_unknown_function("\\C-x(", "start-kbd-macro");
 }
 
-/// § 15.7: `vi-editing-mode` (mid-line switch) shall not be bindable.
-#[test]
-fn vi_editing_mode_binding_rejected_as_unknown_function() {
-    assert_bind_rejects_unknown_function("\\C-xv", "vi-editing-mode");
-}
-
 // =====================================================================
 // § 15.14 `$if mode=emacs` — the other $if variant beyond term=.
 // =====================================================================
-
-/// § 15.14: `$if mode=emacs` shall gate its bindings to emacs mode
-/// only, without diagnostic. A simple smoke test: write an inputrc
-/// with a `mode=emacs` conditional and confirm it loads silently.
-#[test]
-fn if_mode_emacs_directive_loads_without_diagnostic() {
-    let Some(mut pty) = spawn_or_skip() else {
-        return;
-    };
-    let _ = drain_until_contains(&mut pty, b"$ ");
-    let path = format!("/tmp/reef-emacs-mode-rc-{}", std::process::id());
-    std::fs::write(&path, b"$if mode=emacs\n\"\\C-xM\": accept-line\n$endif\n").expect("write rc");
-    let cmd = format!("bind -f {path} 2>&1; echo RC=$?; printf '\\105\\116\\104\\012'\n");
-    pty.send(cmd.as_bytes());
-    let out = drain_until_contains(&mut pty, b"END\r\n");
-    let _ = pty.exit_and_wait();
-    let _ = std::fs::remove_file(&path);
-    let text = String::from_utf8_lossy(&out);
-    assert!(
-        !text.contains("unknown") && !text.contains("$if test"),
-        "`$if mode=emacs` must load silently: {text:?}"
-    );
-    assert!(
-        text.contains("RC=0"),
-        "expected bind -f success (RC=0): {text:?}"
-    );
-}
 
 // =====================================================================
 // § 5.10–5.12. Multi-line editing (smart accept-line, insert-newline,

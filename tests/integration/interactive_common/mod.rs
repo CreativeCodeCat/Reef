@@ -31,7 +31,7 @@ use std::time::{Duration, Instant};
 /// expected to be removed once that regression is understood.
 fn pty_trace_enabled() -> bool {
     std::env::var_os("REEF_PTY_TRACE")
-        .map(|v| v != "0" && v != "" && v != "false")
+        .map(|v| v != "0" && !v.is_empty() && v != "false")
         .unwrap_or(false)
 }
 
@@ -118,17 +118,6 @@ pub fn spawn_reef_pty(extra_env: &[(&str, &str)]) -> Option<PtyChild> {
         // tests that exercise ENV startup can re-inject it via
         // `extra_env`.
         .env_remove("ENV")
-        // Steer the inputrc lookup away from the developer's personal
-        // `~/.inputrc` AND away from system `/etc/inputrc`. The
-        // latter commonly rebinds PageUp/PageDown to
-        // `history-search-backward`/`forward` (so tests asserting the
-        // documented `beginning-of-history`/`end-of-history` defaults
-        // would fail). Point INPUTRC at the empty character device
-        // `/dev/null`: reef loads it successfully (zero bytes) and
-        // therefore does NOT fall through to `$HOME/.inputrc` or
-        // `/etc/inputrc`. Tests that specifically exercise inputrc
-        // loading override this via `extra_env`.
-        .env("INPUTRC", "/dev/null")
         // Spec docs/features/startup-files.md § 3 teaches the shell to
         // source `/etc/profile` and `$HOME/.profile` at interactive
         // startup. On a developer machine either of those can run

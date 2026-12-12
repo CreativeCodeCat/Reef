@@ -625,7 +625,6 @@ fn tty_stdin_and_stderr_without_flags_is_implicitly_interactive() {
         let mut cmd = Command::new(reef());
         cmd.env("REEF_SKIP_STARTUP_FILES", "1")
             .env("TERM", "dumb")
-            .env("INPUTRC", "/dev/null")
             .stdin(Stdio::from_raw_fd(secondary_fd))
             .stdout(Stdio::piped());
         cmd.pre_exec(move || sys::make_controlling_tty_in_child(secondary_fd, true));

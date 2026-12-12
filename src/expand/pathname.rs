@@ -45,6 +45,9 @@ pub(crate) fn has_active_glob_meta(segment: &[u8]) -> bool {
     false
 }
 
+/// Expand `pattern` to a fresh list. Production code uses
+/// [`expand_pathname_into`]; this wrapper exists for tests.
+#[cfg(test)]
 pub(crate) fn expand_pathname(pattern: &[u8]) -> Vec<Vec<u8>> {
     if !has_active_glob_meta(pattern) {
         return vec![pattern.to_vec()];

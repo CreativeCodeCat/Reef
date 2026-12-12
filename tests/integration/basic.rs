@@ -14,8 +14,6 @@ mod builtins;
 mod control_flow;
 mod emacs_mode;
 mod expansion;
-mod inputrc_parser;
-mod interactive;
 mod os_interface;
 mod parser_coverage;
 mod process_substitution;

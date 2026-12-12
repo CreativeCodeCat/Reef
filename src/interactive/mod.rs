@@ -3,17 +3,17 @@ use crate::shell::state::Shell;
 use crate::sys;
 
 mod editor;
-pub(crate) mod emacs_editing;
 pub(crate) mod highlight;
 mod history;
-pub(crate) mod inputrc;
+mod key_bindings;
+pub(crate) mod keys;
+pub(crate) mod line_editor;
 mod mail;
 pub(crate) mod notify;
 pub(crate) mod prompt;
 mod prompt_expand;
 mod repl;
 mod startup;
-mod vi_editing;
 
 fn remove_file_bytes(path: &[u8]) {
     let _ = sys::fs::unlink(path);
@@ -27,6 +27,7 @@ pub(crate) fn run(shell: &mut Shell) -> Result<i32, ShellError> {
     // after `load_startup_files` — so a profile-set `HISTFILE` /
     // `HISTSIZE` is already in effect.
     history::load_history(shell);
+    key_bindings::load_user_file(shell);
     shell.highlight_commands = true;
     repl::run_loop(shell)
 }
