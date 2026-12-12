@@ -39,9 +39,14 @@ clippy:
 
 check: fmt clippy test
 
+# Where packages put system-wide manifests. Reef reads this path as it is,
+# so DESTDIR only changes where `make install` puts the folder.
+VENDOR_COMPLETIONS_DIR := /usr/share/reef/vendor_completions.d
+
 install: build
 	$(INSTALL) -d "$(DESTDIR)$(BINDIR)"
 	$(INSTALL) -m 755 $(TARGET_BIN) "$(DESTDIR)$(BINDIR)/$(BIN)"
+	$(INSTALL) -d "$(DESTDIR)$(VENDOR_COMPLETIONS_DIR)"
 
 # Lists the installed binary in $(SHELLS_FILE), so `chsh` accepts it as a
 # login shell. When BINDIR is /usr/bin, /bin is a symlink to it on merged-usr

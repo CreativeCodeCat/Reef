@@ -160,6 +160,10 @@ const SHIPPED: &[(&[u8], &[u8])] = &[
     (b"yes", include_bytes!("../../completions/yes.json")),
 ];
 
+/// Manifests that packages install system-wide, read after the user's own
+/// and before the shipped ones.
+pub(crate) const VENDOR_DIR: &[u8] = b"/usr/share/reef/vendor_completions.d";
+
 /// Operators that end one simple command and start the next.
 const OPERATORS: &[u8] = b"|&;()<>\n";
 
@@ -246,26 +250,35 @@ pub(crate) fn user_dir(shell: &Shell) -> Option<Vec<u8>> {
 
 /// The manifest for `name`: the user's file when there is one, else the
 /// shipped one. Names with a slash or a leading dot are never looked up.
-pub(crate) fn load(name: &[u8], user_dir: Option<&[u8]>) -> Option<Node> {
-    load_with(name, user_dir, |path| sys::fs::read_file(path).ok())
+pub(crate) fn load(
+    name: &[u8],
+    user_dir: Option<&[u8]>,
+    vendor_dir: Option<&[u8]>,
+) -> Option<Node> {
+    load_with(name, user_dir, vendor_dir, |path| {
+        sys::fs::read_file(path).ok()
+    })
 }
 
 fn load_with(
     name: &[u8],
     user_dir: Option<&[u8]>,
+    vendor_dir: Option<&[u8]>,
     read: impl Fn(&[u8]) -> Option<Vec<u8>>,
 ) -> Option<Node> {
     if name.is_empty() || name.contains(&b'/') || name.starts_with(b".") {
         return None;
     }
-    let user_text = user_dir.and_then(|dir| {
-        let mut path = dir.to_vec();
-        path.push(b'/');
-        path.extend_from_slice(name);
-        path.extend_from_slice(b".json");
-        read(&path)
-    });
-    let text = match user_text {
+    let from_dir = |dir: Option<&[u8]>| {
+        dir.and_then(|dir| {
+            let mut path = dir.to_vec();
+            path.push(b'/');
+            path.extend_from_slice(name);
+            path.extend_from_slice(b".json");
+            read(&path)
+        })
+    };
+    let text = match from_dir(user_dir).or_else(|| from_dir(vendor_dir)) {
         Some(text) => text,
         None => SHIPPED
             .iter()
@@ -276,12 +289,10 @@ fn load_with(
     parse(&text).ok()
 }
 
-/// The names that have a manifest: the shipped ones and the `.json` files in
-/// the user's directory. Sorted, without repeats.
-pub(crate) fn names(user_dir: Option<&[u8]>) -> Vec<Vec<u8>> {
-    let mut names: Vec<Vec<u8>> = SHIPPED.iter().map(|(name, _)| name.to_vec()).collect();
-    if let Some(dir) = user_dir
-        && let Ok(c_dir) = crate::bstr::to_cstring(dir)
+/// The names of the `.json` files in `dir`.
+fn manifest_names_in(dir: &[u8]) -> Vec<Vec<u8>> {
+    let mut names = Vec::new();
+    if let Ok(c_dir) = crate::bstr::to_cstring(dir)
         && let Ok(entries) = sys::fs::read_dir_entries_cstr(c_dir.as_c_str())
     {
         for entry in entries {
@@ -292,6 +303,16 @@ pub(crate) fn names(user_dir: Option<&[u8]>) -> Vec<Vec<u8>> {
                 names.push(stem.to_vec());
             }
         }
+    }
+    names
+}
+
+/// The names that have a manifest: the shipped ones and the `.json` files in
+/// the user's directory and the vendor directory. Sorted, without repeats.
+pub(crate) fn names(user_dir: Option<&[u8]>, vendor_dir: Option<&[u8]>) -> Vec<Vec<u8>> {
+    let mut names: Vec<Vec<u8>> = SHIPPED.iter().map(|(name, _)| name.to_vec()).collect();
+    for dir in [user_dir, vendor_dir].into_iter().flatten() {
+        names.extend(manifest_names_in(dir));
     }
     names.sort();
     names.dedup();
@@ -692,7 +713,7 @@ mod tests {
     fn shipped_manifests_parse() {
         for (name, _) in SHIPPED {
             assert!(
-                load(name, None).is_some(),
+                load(name, None, None).is_some(),
                 "shipped manifest does not parse"
             );
         }
@@ -700,7 +721,7 @@ mod tests {
 
     #[test]
     fn a_subcommand_leads_to_its_own_options() {
-        let git = load(b"git", None).unwrap();
+        let git = load(b"git", None, None).unwrap();
         let position = resolve(&git, &words(&["commit"]));
         assert!(!position.positional);
         assert!(
@@ -715,7 +736,7 @@ mod tests {
 
     #[test]
     fn an_option_value_is_the_word_after_it() {
-        let git = load(b"git", None).unwrap();
+        let git = load(b"git", None, None).unwrap();
         let position = resolve(&git, &words(&["commit", "-m"]));
         assert_eq!(position.value, Some(Args::None));
         let position = resolve(&git, &words(&["-C"]));
@@ -726,7 +747,7 @@ mod tests {
 
     #[test]
     fn a_positional_word_ends_subcommand_matching() {
-        let git = load(b"git", None).unwrap();
+        let git = load(b"git", None, None).unwrap();
         let position = resolve(&git, &words(&["add", "file", "status"]));
         assert!(position.positional);
         assert!(position.node.subcommands.is_empty());
@@ -734,7 +755,7 @@ mod tests {
 
     #[test]
     fn offers_subcommands_and_files_for_a_first_argument() {
-        let git = load(b"git", None).unwrap();
+        let git = load(b"git", None, None).unwrap();
         let got = offer(&git, &[], b"ch");
         assert_eq!(got.words, words(&["checkout"]));
         assert_eq!(got.paths, None);
@@ -742,7 +763,7 @@ mod tests {
 
     #[test]
     fn offers_options_when_the_word_starts_with_a_dash() {
-        let git = load(b"git", None).unwrap();
+        let git = load(b"git", None, None).unwrap();
         let offer = offer(&git, &words(&["commit"]), b"--a");
         assert_eq!(offer.words, words(&["--all", "--amend"]));
         assert_eq!(offer.paths, None);
@@ -750,7 +771,7 @@ mod tests {
 
     #[test]
     fn option_value_completes_to_its_own_kind() {
-        let git = load(b"git", None).unwrap();
+        let git = load(b"git", None, None).unwrap();
         let offer = offer(&git, &words(&["-C"]), b"sr");
         assert_eq!(offer.words, Vec::<Vec<u8>>::new());
         assert_eq!(offer.paths, Some(PathKind::Directories));
@@ -758,9 +779,9 @@ mod tests {
 
     #[test]
     fn unsafe_names_are_not_loaded() {
-        assert!(load(b"../etc", None).is_none());
-        assert!(load(b".hidden", None).is_none());
-        assert!(load(b"nope-not-shipped", None).is_none());
+        assert!(load(b"../etc", None, None).is_none());
+        assert!(load(b".hidden", None, None).is_none());
+        assert!(load(b"nope-not-shipped", None, None).is_none());
     }
 
     #[test]
@@ -768,7 +789,7 @@ mod tests {
         let read = |path: &[u8]| {
             (path == b"/cfg/cd.json").then(|| br#"{"args": ["one", "two"]}"#.to_vec())
         };
-        let node = load_with(b"cd", Some(b"/cfg"), read).unwrap();
+        let node = load_with(b"cd", Some(b"/cfg"), None, read).unwrap();
         assert_eq!(node.args, Args::Values(words(&["one", "two"])));
     }
 
@@ -873,5 +894,24 @@ mod tests {
             install.args,
             Args::Run(vec![b"paxel".to_vec(), b"search".to_vec()])
         );
+    }
+
+    #[test]
+    fn vendor_manifest_is_used_and_the_user_file_wins_over_it() {
+        let vendor_only = |path: &[u8]| {
+            (path == &b"/vendor/tool.json"[..]).then(|| br#"{"args":"directories"}"#.to_vec())
+        };
+        let node = load_with(b"tool", Some(b"/cfg"), Some(b"/vendor"), vendor_only).unwrap();
+        assert_eq!(node.args, Args::Directories);
+
+        let both = |path: &[u8]| {
+            if path == &b"/cfg/tool.json"[..] {
+                Some(br#"{"args":"files"}"#.to_vec())
+            } else {
+                vendor_only(path)
+            }
+        };
+        let node = load_with(b"tool", Some(b"/cfg"), Some(b"/vendor"), both).unwrap();
+        assert_eq!(node.args, Args::Files);
     }
 }

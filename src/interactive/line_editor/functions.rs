@@ -1247,7 +1247,11 @@ fn subcommand_listing(shell: &Shell, name: &[u8]) -> Option<Vec<Candidate>> {
     let (name, _) = manifest::expand_aliases(name, Vec::new(), |alias| {
         shell.aliases().get(alias).map(|value| &value[..])
     });
-    let node = manifest::load(&name, manifest::user_dir(shell).as_deref())?;
+    let node = manifest::load(
+        &name,
+        manifest::user_dir(shell).as_deref(),
+        Some(manifest::VENDOR_DIR),
+    )?;
     if node.subcommands.is_empty() {
         return None;
     }
@@ -1466,7 +1470,11 @@ fn manifest_candidates(
     let (name, args) = manifest::expand_aliases(&name, args, |alias| {
         shell.aliases().get(alias).map(|value| &value[..])
     });
-    let node = manifest::load(&name, manifest::user_dir(shell).as_deref())?;
+    let node = manifest::load(
+        &name,
+        manifest::user_dir(shell).as_deref(),
+        Some(manifest::VENDOR_DIR),
+    )?;
     let offer = manifest::offer(&node, &args, prefix);
 
     let mut cands: Vec<Candidate> = Vec::new();

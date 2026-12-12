@@ -178,8 +178,8 @@ pub(crate) fn known(shell: &Shell) -> Known {
 fn subcommand_names(shell: &Shell) -> ShellMap<Vec<u8>, ShellSet<Vec<u8>>> {
     let user = manifest::user_dir(shell);
     let mut map: ShellMap<Vec<u8>, ShellSet<Vec<u8>>> = ShellMap::default();
-    for name in manifest::names(user.as_deref()) {
-        let Some(node) = manifest::load(&name, user.as_deref()) else {
+    for name in manifest::names(user.as_deref(), Some(manifest::VENDOR_DIR)) {
+        let Some(node) = manifest::load(&name, user.as_deref(), Some(manifest::VENDOR_DIR)) else {
             continue;
         };
         if node.subcommands.is_empty() {
