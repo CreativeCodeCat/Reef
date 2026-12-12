@@ -1,7 +1,0 @@
-# Archive name | Source URL | Extracted root directory
-#
-# This manifest defines the single POSIX archive used to populate `docs/posix/`.
-# The archive is unpacked as-is, so the extracted tree beneath `docs/posix/`
-# follows the publisher's layout.
-
-susv5.tgz|https://pubs.opengroup.org/onlinepubs/9799919799/download/susv5.tgz|susv5-html
