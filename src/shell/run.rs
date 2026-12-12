@@ -11,7 +11,7 @@ use crate::syntax::ast::Program;
 use crate::sys;
 
 use super::error::{ShellError, var_error_message};
-use super::options::{ShellOptions, option_error_message};
+use super::options::{OptionError, ShellOptions, option_error_message};
 use super::state::{FlowSignal, PendingControl, SharedEnv, Shell};
 use super::traps::{TrapAction, TrapCondition};
 
@@ -758,6 +758,20 @@ Options:
   --version          show the version and exit
 ";
 
+/// Reports a bad command-line option on stderr, followed by the usage
+/// line and a pointer to `--help`, and returns the status to exit with.
+fn startup_usage_error(message: &[u8]) -> ShellError {
+    let out = ByteWriter::new()
+        .bytes(b"reef: ")
+        .bytes(message)
+        .byte(b'\n')
+        .bytes(b"Usage: reef [options] [file [argument ...]]\n")
+        .bytes(b"Try 'reef --help' for more information.\n")
+        .finish();
+    let _ = sys::fd_io::write_all_fd(sys::constants::STDERR_FILENO, &out);
+    ShellError::Status(2)
+}
+
 pub(super) fn parse_options(args: &[Vec<u8>]) -> Result<ShellOptions, ShellError> {
     let mut options = ShellOptions::default();
     let mut index = 1usize;
@@ -830,6 +844,12 @@ pub(super) fn parse_options(args: &[Vec<u8>]) -> Result<ShellOptions, ShellError
             index += 1;
             break;
         }
+        if arg.starts_with(b"--") {
+            let mut msg = b"unrecognized option '".to_vec();
+            msg.extend_from_slice(arg);
+            msg.push(b'\'');
+            return Err(startup_usage_error(&msg));
+        }
         if !arg.is_empty() && (arg[0] == b'-' || arg[0] == b'+') && arg != b"-" && arg != b"+" {
             let enabled = arg[0] == b'-';
             let mut read_stdin = false;
@@ -838,15 +858,23 @@ pub(super) fn parse_options(args: &[Vec<u8>]) -> Result<ShellOptions, ShellError
                 match ch {
                     b'c' if enabled => saw_c = true,
                     b's' if enabled => read_stdin = true,
-                    _ => options.set_short_option(ch, enabled).map_err(|e| {
-                        let msg = option_error_message(&e);
-                        let out = ByteWriter::new()
-                            .bytes(b"reef: ")
-                            .bytes(&msg)
-                            .byte(b'\n')
-                            .finish();
-                        let _ = sys::fd_io::write_all_fd(sys::constants::STDERR_FILENO, &out);
-                        ShellError::Status(2)
+                    _ => options.set_short_option(ch, enabled).map_err(|e| match e {
+                        OptionError::InvalidShort(bad) => {
+                            let mut msg = b"invalid option -- '".to_vec();
+                            msg.push(bad);
+                            msg.push(b'\'');
+                            startup_usage_error(&msg)
+                        }
+                        other => {
+                            let msg = option_error_message(&other);
+                            let out = ByteWriter::new()
+                                .bytes(b"reef: ")
+                                .bytes(&msg)
+                                .byte(b'\n')
+                                .finish();
+                            let _ = sys::fd_io::write_all_fd(sys::constants::STDERR_FILENO, &out);
+                            ShellError::Status(2)
+                        }
                     })?,
                 }
             }
@@ -1169,7 +1197,11 @@ mod tests {
     #[test]
     fn parse_options_covers_dashdash_and_unknown_flags() {
         run_trace(
-            trace_entries![..vec![t_stderr("reef: invalid option: z")]],
+            trace_entries![
+                ..vec![t_stderr(
+                    "reef: invalid option -- 'z'\nUsage: reef [options] [file [argument ...]]\nTry 'reef --help' for more information."
+                )]
+            ],
             || {
                 let options = parse_options(&[
                     b"reef".to_vec(),

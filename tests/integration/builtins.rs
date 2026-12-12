@@ -1243,3 +1243,18 @@ fn version_option_prints_package_version_and_exits_zero() {
     let expected = format!("reef {}\n", env!("CARGO_PKG_VERSION"));
     assert_eq!(String::from_utf8_lossy(&output.stdout), expected);
 }
+
+#[test]
+fn invalid_startup_option_reports_usage_hint() {
+    for (arg, message) in [
+        ("--foo", "reef: unrecognized option '--foo'\n"),
+        ("-z", "reef: invalid option -- 'z'\n"),
+    ] {
+        let output = Command::new(reef()).arg(arg).output().expect("run reef");
+        assert_eq!(output.status.code(), Some(2), "status for {arg}");
+        assert!(output.stdout.is_empty());
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(stderr.starts_with(message), "stderr for {arg}: {stderr}");
+        assert!(stderr.contains("Try 'reef --help' for more information."));
+    }
+}
