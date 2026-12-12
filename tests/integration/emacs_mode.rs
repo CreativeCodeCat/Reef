@@ -1973,6 +1973,35 @@ fn tab_steps_through_ambiguous_candidates() {
     );
 }
 
+/// A `run` argument offers the first word of each line that its program
+/// prints, and the indented lines under it are skipped.
+#[test]
+fn tab_completes_from_a_run_argument() {
+    use std::fs;
+    let config = format!("/tmp/reef-run-arg-{}", std::process::id());
+    let _ = fs::remove_dir_all(&config);
+    fs::create_dir_all(format!("{config}/reef/completions")).expect("mkdir");
+    fs::write(
+        format!("{config}/reef/completions/fakepkg.json"),
+        br#"{"subcommands":{"install":{"args":{"run":["printf","%b","alpha\n    first\nbeta\n"]}}}}"#,
+    )
+    .expect("write manifest");
+    let Some(mut pty) = spawn_reef_pty(&[("XDG_CONFIG_HOME", config.as_str())]) else {
+        return;
+    };
+    enable_emacs(&mut pty);
+    pty.send(b"fakepkg install \x09");
+    let out = drain_until_contains(&mut pty, b"alpha");
+    pty.send(b"\x03");
+    let _ = pty.exit_and_wait();
+    let _ = fs::remove_dir_all(&config);
+    assert!(
+        String::from_utf8_lossy(&out).contains("alpha"),
+        "expected the run argument to list alpha: {:?}",
+        String::from_utf8_lossy(&out)
+    );
+}
+
 /// § 5.7: "If no completion is possible, the bell shall ring."
 #[test]
 fn tab_no_completion_rings_bell() {

@@ -1264,6 +1264,26 @@ fn subcommand_listing(shell: &Shell, name: &[u8]) -> Option<Vec<Candidate>> {
     )
 }
 
+/// The columns a listing entry takes on screen. Colour codes take none.
+fn visible_width(display: &[u8]) -> usize {
+    let mut plain = Vec::with_capacity(display.len());
+    let mut i = 0;
+    while i < display.len() {
+        if display[i] == 0x1b && display.get(i + 1) == Some(&b'[') {
+            // Skip the parameters and the final letter of an SGR sequence.
+            i += 2;
+            while i < display.len() && !display[i].is_ascii_alphabetic() {
+                i += 1;
+            }
+            i += 1;
+            continue;
+        }
+        plain.push(display[i]);
+        i += 1;
+    }
+    display_width(&plain)
+}
+
 /// Re-quote a candidate's bytes for splicing back into the buffer.
 ///
 /// Filesystem and command candidates ([`CompletionKind::Path`],
@@ -1375,7 +1395,7 @@ fn list_candidates(cands: &[Candidate]) {
     let term_cols = terminal_columns();
     let max_width = cands
         .iter()
-        .map(|c| display_width(&c.display))
+        .map(|c| visible_width(&c.display))
         .max()
         .unwrap_or(0);
     const GUTTER: usize = 2;
@@ -1400,7 +1420,7 @@ fn list_candidates(cands: &[Candidate]) {
             buf.extend_from_slice(&entry.display);
             let is_last_on_row = c + 1 == cols || (c + 1) * rows + r >= cands.len();
             if !is_last_on_row {
-                let pad = cell - display_width(&entry.display);
+                let pad = cell - visible_width(&entry.display);
                 buf.resize(buf.len() + pad, b' ');
             }
         }
@@ -1474,6 +1494,21 @@ fn manifest_candidates(
         display: word.clone(),
         word,
     }));
+    if let Some(argv) = &offer.run {
+        for listed in manifest::run_candidates(argv, prefix) {
+            let mut display = listed.word.clone();
+            if !listed.repo.is_empty() {
+                // The repository is grey, so the package name stands out.
+                display.extend_from_slice(b" \x1b[90m(");
+                display.extend_from_slice(&listed.repo);
+                display.extend_from_slice(b")\x1b[0m");
+            }
+            cands.push(Candidate {
+                word: listed.word,
+                display,
+            });
+        }
+    }
     let kind = if offer.paths.is_some() {
         CompletionKind::Path
     } else {

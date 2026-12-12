@@ -181,7 +181,13 @@ pub(crate) enum Args {
     Directories,
     /// A fixed list.
     Values(Vec<Vec<u8>>),
+    /// The output of a program, run with these words as its argv. Each line
+    /// that starts at column 0 offers its first word.
+    Run(Vec<Vec<u8>>),
 }
+
+/// How long a `run` argument may take before it offers nothing.
+const RUN_WAIT_MS: i32 = 2000;
 
 /// An option, and the value it takes when it takes one.
 #[derive(Debug, PartialEq, Eq)]
@@ -218,12 +224,14 @@ pub(crate) enum PathKind {
     Directories,
 }
 
-/// What one word position offers: names from the manifest, and whether
-/// file or directory names are offered as well.
+/// What one word position offers: names from the manifest, whether
+/// file or directory names are offered as well, and a program whose output
+/// offers more (see [`Args::Run`]).
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct Offer {
     pub(crate) words: Vec<Vec<u8>>,
     pub(crate) paths: Option<PathKind>,
+    pub(crate) run: Option<Vec<Vec<u8>>>,
 }
 
 /// The directory that holds user manifests: `$XDG_CONFIG_HOME/reef/completions`
@@ -335,9 +343,82 @@ fn option_from(json: &Json) -> Result<OptionSpec, &'static str> {
     Ok(OptionSpec { names, value })
 }
 
+/// The words offered by a program's output, for completing `prefix`, with
+/// their repositories (empty when the listing has none). The program is run
+/// without a shell, and a failure offers nothing.
+pub(crate) fn run_candidates(argv: &[Vec<u8>], prefix: &[u8]) -> Vec<Listed> {
+    let Some(program) = argv.first() else {
+        return Vec::new();
+    };
+    let refs: Vec<&[u8]> = argv.iter().map(Vec::as_slice).collect();
+    match sys::process::run_captured(program, &refs, &[], RUN_WAIT_MS) {
+        Ok(Some(out)) if out.code == 0 => listing_candidates(&out.stdout, prefix),
+        _ => Vec::new(),
+    }
+}
+
+/// One entry of a listing: the word to insert and the repository it came from.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct Listed {
+    pub(crate) word: Vec<u8>,
+    pub(crate) repo: Vec<u8>,
+}
+
+/// Parses a listing into words. A line at column 0 starts an entry, and its
+/// first word is the candidate. A repository prefix such as `repo/` is
+/// kept as the repository, and the word drops it unless `prefix` has a
+/// slash. Indented lines are descriptions and are skipped. Words that do not
+/// start with `prefix` are left out, and each word appears once.
+pub(crate) fn listing_candidates(text: &[u8], prefix: &[u8]) -> Vec<Listed> {
+    let mut tokens: Vec<Vec<u8>> = Vec::new();
+    for line in text.split(|&b| b == b'\n') {
+        match line.first() {
+            Some(&first) if first != b' ' && first != b'\t' => {
+                let token = line
+                    .split(|b| b.is_ascii_whitespace())
+                    .next()
+                    .unwrap_or_default();
+                tokens.push(token.to_vec());
+            }
+            _ => {}
+        }
+    }
+    let mut out: Vec<Listed> = Vec::new();
+    for token in tokens {
+        let (repo, name) = match token.iter().rposition(|&b| b == b'/') {
+            Some(slash) => (token[..slash].to_vec(), token[slash + 1..].to_vec()),
+            None => (Vec::new(), token.clone()),
+        };
+        let word = if prefix.contains(&b'/') { token } else { name };
+        if word.is_empty() || !word.starts_with(prefix) || out.iter().any(|e| e.word == word) {
+            continue;
+        }
+        out.push(Listed { word, repo });
+    }
+    out.sort();
+    out
+}
+
 fn args_from(json: Option<&Json>) -> Result<Args, &'static str> {
     match json {
         None => Ok(Args::None),
+        Some(object @ Json::Object(_)) => {
+            let argv = object
+                .get(b"run")
+                .and_then(Json::as_array)
+                .ok_or("an args object needs a run list")?;
+            if argv.is_empty() {
+                return Err("run needs a program");
+            }
+            argv.iter()
+                .map(|item| {
+                    item.as_str()
+                        .map(<[u8]>::to_vec)
+                        .ok_or("run items are strings")
+                })
+                .collect::<Result<Vec<_>, _>>()
+                .map(Args::Run)
+        }
         Some(Json::Str(kind)) => match kind.as_slice() {
             b"none" => Ok(Args::None),
             b"files" => Ok(Args::Files),
@@ -411,7 +492,10 @@ pub(crate) fn offer(node: &Node, args: &[Vec<u8>], prefix: &[u8]) -> Offer {
             .cloned()
             .collect();
         sort_dedup(&mut words);
-        return Offer { words, paths: None };
+        return Offer {
+            words,
+            ..Offer::default()
+        };
     }
     let mut words = Vec::new();
     if !position.positional {
@@ -426,6 +510,7 @@ pub(crate) fn offer(node: &Node, args: &[Vec<u8>], prefix: &[u8]) -> Offer {
         );
     }
     let mut paths = None;
+    let mut run = None;
     match &position.node.args {
         Args::None => {}
         Args::Values(values) => words.extend(
@@ -436,21 +521,26 @@ pub(crate) fn offer(node: &Node, args: &[Vec<u8>], prefix: &[u8]) -> Offer {
         ),
         Args::Files => paths = Some(PathKind::Files),
         Args::Directories => paths = Some(PathKind::Directories),
+        Args::Run(argv) => run = Some(argv.clone()),
     }
     sort_dedup(&mut words);
-    Offer { words, paths }
+    Offer { words, paths, run }
 }
 
 fn args_offer(args: &Args, prefix: &[u8]) -> Offer {
     match args {
         Args::None => Offer::default(),
         Args::Files => Offer {
-            words: Vec::new(),
             paths: Some(PathKind::Files),
+            ..Offer::default()
         },
         Args::Directories => Offer {
-            words: Vec::new(),
             paths: Some(PathKind::Directories),
+            ..Offer::default()
+        },
+        Args::Run(argv) => Offer {
+            run: Some(argv.clone()),
+            ..Offer::default()
         },
         Args::Values(values) => {
             let mut words: Vec<Vec<u8>> = values
@@ -459,7 +549,10 @@ fn args_offer(args: &Args, prefix: &[u8]) -> Offer {
                 .cloned()
                 .collect();
             sort_dedup(&mut words);
-            Offer { words, paths: None }
+            Offer {
+                words,
+                ..Offer::default()
+            }
         }
     }
 }
@@ -740,5 +833,45 @@ mod tests {
         assert_eq!(command_words(b"ls | "), None);
         assert_eq!(command_words(b"cat > "), None);
         assert_eq!(command_words(b"cat < "), None);
+    }
+
+    fn listed(word: &str, repo: &str) -> Listed {
+        Listed {
+            word: word.as_bytes().to_vec(),
+            repo: repo.as_bytes().to_vec(),
+        }
+    }
+
+    #[test]
+    fn listing_pairs_each_name_with_its_repo_and_skips_descriptions() {
+        let text = b"sprite/acl 2.4.0\n    Access control\nsprite/bash 5.3\n    The shell\n";
+        assert_eq!(
+            listing_candidates(text, b""),
+            vec![listed("acl", "sprite"), listed("bash", "sprite")]
+        );
+    }
+
+    #[test]
+    fn listing_filters_by_prefix_and_keeps_the_repo_when_asked() {
+        let text = b"sprite/acl 2.4.0\n    Access control\nsprite/bash 5.3\n    The shell\n";
+        assert_eq!(
+            listing_candidates(text, b"ba"),
+            vec![listed("bash", "sprite")]
+        );
+        assert_eq!(
+            listing_candidates(text, b"sprite/a"),
+            vec![listed("sprite/acl", "sprite")]
+        );
+    }
+
+    #[test]
+    fn run_argument_parses_from_an_object() {
+        let manifest =
+            parse(br#"{"subcommands":{"install":{"args":{"run":["paxel","search"]}}}}"#).unwrap();
+        let install = &manifest.subcommands[0].1;
+        assert_eq!(
+            install.args,
+            Args::Run(vec![b"paxel".to_vec(), b"search".to_vec()])
+        );
     }
 }
