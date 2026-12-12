@@ -353,7 +353,7 @@ mod tests {
     #[test]
     fn export_var_error_on_readonly() {
         run_trace(
-            trace_entries![..vec![t_stderr("meiksh: RO: readonly variable")]],
+            trace_entries![..vec![t_stderr("reef: RO: readonly variable")]],
             || {
                 let mut shell = test_shell();
                 shell.set_var(b"RO", b"orig").expect("set");

@@ -1,3 +1,3 @@
 fn main() {
-    meiksh::sys::process::exit_process(meiksh::shell::run::run_from_env());
+    reef::sys::process::exit_process(reef::shell::run::run_from_env());
 }

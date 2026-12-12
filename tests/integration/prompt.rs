@@ -1,6 +1,6 @@
 //! Integration tests for `docs/features/ps1-prompt-extensions.md`.
 //!
-//! These tests drive meiksh as a subprocess with `-xc` so that a
+//! These tests drive reef as a subprocess with `-xc` so that a
 //! single prompt-exposed path (PS4 rendering under `set -o xtrace`)
 //! can be observed from outside the shell: the test-visible stream is
 //! stderr, which receives the expanded PS4 value once per traced
@@ -15,7 +15,7 @@
 //! `tests/integration/interactive_common/` and are exercised by the
 //! emacs/vi suites.
 
-use super::common::meiksh;
+use super::common::reef;
 use std::process::Command;
 
 fn run_xtrace(ps4: &str, bash_prompts: bool) -> String {
@@ -25,13 +25,13 @@ fn run_xtrace(ps4: &str, bash_prompts: bool) -> String {
         ""
     };
     let script = format!("{setup}PS4={ps4}\nset -x\necho hi");
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", &script])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(
         output.status.success(),
-        "meiksh exited unexpectedly: stderr={}",
+        "reef exited unexpectedly: stderr={}",
         String::from_utf8_lossy(&output.stderr)
     );
     String::from_utf8_lossy(&output.stderr).into_owned()
@@ -91,7 +91,7 @@ fn bash_prompts_mode_decodes_octal_escapes() {
 fn bash_prompts_mode_emits_shell_name() {
     let stderr = run_xtrace("'<\\s> '", true);
     assert!(
-        stderr.contains("<meiksh> echo hi") || stderr.contains("<sh> echo hi"),
+        stderr.contains("<reef> echo hi") || stderr.contains("<sh> echo hi"),
         "\\s should expand to invocation basename, got: {stderr}"
     );
 }
@@ -109,10 +109,10 @@ fn bash_prompts_discards_invisible_mask_in_ps4_output() {
 
 #[test]
 fn set_o_lists_bash_prompts_option() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "set -o"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(
@@ -123,10 +123,10 @@ fn set_o_lists_bash_prompts_option() {
 
 #[test]
 fn set_o_bash_prompts_toggles_reported_state() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "set -o bash_prompts; set +o | grep bash_prompts"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(
@@ -174,10 +174,10 @@ fn bash_prompts_does_not_appear_in_dollar_dash() {
     // § 2.1: "bash_prompts shall not be exposed through a short option
     // letter. The value of $- shall not gain a new character when
     // bash_prompts is enabled."
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "set -o bash_prompts; printf '%s\\n' \"$-\""])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     // `$-` must contain only shell-option short letters (e.g. `hB`);
@@ -197,10 +197,10 @@ fn bash_prompts_does_not_appear_in_dollar_dash() {
 fn bash_prompts_default_state_is_off_on_startup() {
     // § 2.1: "The default value of bash_prompts on shell startup shall
     // be off, for both interactive and non-interactive shells."
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "set -o | grep '^bash_prompts'"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(
@@ -215,10 +215,10 @@ fn bash_prompts_default_state_is_off_on_startup() {
 fn unset_ps4_falls_back_to_plus_space_default() {
     // § 3.6: "A prompt variable that becomes unset shall fall back to
     // its default from Sections 3.2-3.5." PS4 default is "+ " per § 3.5.
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "unset PS4; set -x; echo hi"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
@@ -233,10 +233,10 @@ fn empty_ps4_renders_empty_prompt_prefix() {
     // produce an empty prompt; the shell shall not substitute the
     // default." The xtrace line should therefore begin with the
     // traced command, not with the default "+ ".
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "PS4=; set -x; echo hi"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
     // Extract the xtrace line containing `echo hi`.
@@ -311,7 +311,7 @@ fn w_collapses_home_prefix_in_ps4() {
     // temp dir) then assert `\w` renders `~`. Doing this with a
     // subdirectory gives `~/<sub>`; we use the simpler equality
     // case since `/tmp` is always writable on Linux CI.
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args([
             "-c",
             "set -o bash_prompts\n\
@@ -322,7 +322,7 @@ fn w_collapses_home_prefix_in_ps4() {
              echo hi",
         ])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
@@ -336,11 +336,11 @@ fn w_collapses_home_prefix_in_ps4() {
 #[test]
 fn ps4_is_re_expanded_between_commands() {
     // § 3.6: "Prompt variables shall be re-expanded on every prompt
-    // write. Meiksh shall not cache the expanded value." We embed a
+    // write. Reef shall not cache the expanded value." We embed a
     // parameter reference in PS4 and mutate the referent between two
     // xtrace-ed commands; both expansions must observe their
     // respective values.
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args([
             "-c",
             "set -o bash_prompts\n\
@@ -352,7 +352,7 @@ fn ps4_is_re_expanded_between_commands() {
              echo B",
         ])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
@@ -378,7 +378,7 @@ fn read_dash_p_prompt_is_not_subject_to_escape_pass() {
     // matching POSIX and bash (bash's read -p explicitly does not run
     // the PS1 expansion pipeline)." Even under bash_prompts, `\u` in
     // the read prompt shall appear as the two raw bytes `\u`.
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args([
             "-c",
             "set -o bash_prompts\n\
@@ -386,7 +386,7 @@ fn read_dash_p_prompt_is_not_subject_to_escape_pass() {
              true",
         ])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
         stderr.contains("literal:\\u> "),
@@ -398,10 +398,10 @@ fn read_dash_p_prompt_is_not_subject_to_escape_pass() {
 fn read_dash_p_prompt_emits_literal_bytes_in_posix_mode() {
     // § 12.3 in POSIX mode — same contract: the `-p` argument is
     // written verbatim to stderr, with no prompt pipeline applied.
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "read -p 'say: ' VAR < /dev/null"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
         stderr.contains("say: "),
@@ -414,10 +414,10 @@ fn read_dash_p_joined_short_form_writes_prompt() {
     // Bash accepts both `-p PROMPT` and `-pPROMPT`. The joined form
     // is widely used in shell scripts; verify it round-trips
     // identically.
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "read -phello_world VAR < /dev/null"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
         stderr.contains("hello_world"),
@@ -454,7 +454,7 @@ fn next_prompt_observes_updated_prompts_mode() {
     //
     // We toggle bash_prompts between two xtrace-ed commands and
     // confirm the escape decoder switches accordingly.
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args([
             "-c",
             "set -o bash_prompts\n\
@@ -465,7 +465,7 @@ fn next_prompt_observes_updated_prompts_mode() {
              echo b",
         ])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
     // First echo runs under bash_prompts — \u is decoded.
@@ -490,7 +490,7 @@ fn ps4_first_char_duplicates_per_subshell_nesting() {
     // character, the first character shall be duplicated once per
     // level of subshell nesting, matching bash." A single `(...)`
     // nests once, a `( (...) )` nests twice.
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args([
             "-c",
             "PS4='+X '\n\
@@ -499,7 +499,7 @@ fn ps4_first_char_duplicates_per_subshell_nesting() {
              ( ( echo two ) )",
         ])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(
         output.status.success(),
         "stderr={}",
@@ -520,7 +520,7 @@ fn ps4_first_char_duplicates_per_subshell_nesting() {
 fn ps4_single_character_does_not_duplicate_in_subshell() {
     // § 3.5 guards the duplication on "longer than a single
     // character"; a one-byte PS4 must stay one byte deep.
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args([
             "-c",
             "PS4='+'\n\
@@ -528,7 +528,7 @@ fn ps4_single_character_does_not_duplicate_in_subshell() {
              ( echo hi )",
         ])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
     // The traced line should start with a single `+` directly
@@ -548,7 +548,7 @@ fn w_prefers_pwd_over_getcwd() {
     // to getcwd(3) if PWD is unset." We set PWD to a synthetic path
     // that does not exist on the filesystem; \w must emit exactly
     // that path rather than the real getcwd result.
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args([
             "-c",
             "set -o bash_prompts\n\
@@ -559,7 +559,7 @@ fn w_prefers_pwd_over_getcwd() {
              echo hi",
         ])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
@@ -576,10 +576,10 @@ fn w_prefers_pwd_over_getcwd() {
 /// `src/interactive/repl.rs` actually runs.
 #[test]
 fn session_counter_increments_across_accepted_interactive_lines() {
-    use super::interactive_common::spawn_meiksh_pty;
+    use super::interactive_common::spawn_reef_pty;
     use std::time::Duration;
 
-    let Some(mut pty) = spawn_meiksh_pty(&[]) else {
+    let Some(mut pty) = spawn_reef_pty(&[]) else {
         return;
     };
 
@@ -609,10 +609,10 @@ fn session_counter_increments_across_accepted_interactive_lines() {
 /// a strictly greater counter value.
 #[test]
 fn session_counter_never_decrements_on_failure_interactive() {
-    use super::interactive_common::spawn_meiksh_pty;
+    use super::interactive_common::spawn_reef_pty;
     use std::time::Duration;
 
-    let Some(mut pty) = spawn_meiksh_pty(&[]) else {
+    let Some(mut pty) = spawn_reef_pty(&[]) else {
         return;
     };
 
@@ -644,13 +644,13 @@ fn session_counter_is_stable_across_non_interactive_commands() {
     // interactive `-s` (or `-c`) invocation there is no interactive
     // reader, so `\#` is expected to remain at its startup value (1)
     // for every traced command rather than advance.
-    let mut child = std::process::Command::new(meiksh())
+    let mut child = std::process::Command::new(reef())
         .args(["-s"])
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
         .spawn()
-        .expect("spawn meiksh -s");
+        .expect("spawn reef -s");
     use std::io::Write;
     child
         .stdin
@@ -684,10 +684,10 @@ fn session_counter_is_stable_across_non_interactive_commands() {
 /// number) rather than a literal `!`.
 #[test]
 fn bang_from_parameter_expansion_is_scanned_by_history_pass_interactive() {
-    use super::interactive_common::spawn_meiksh_pty;
+    use super::interactive_common::spawn_reef_pty;
     use std::time::Duration;
 
-    let Some(mut pty) = spawn_meiksh_pty(&[]) else {
+    let Some(mut pty) = spawn_reef_pty(&[]) else {
         return;
     };
 
@@ -744,7 +744,7 @@ fn user_escape_falls_back_to_pwuid_when_user_env_is_empty() {
     // field." We clear `$USER` at invocation time and observe that
     // `\u` in PS4 emits a non-empty, non-`?` login name (i.e. the
     // fallback path produced a real answer).
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .env_remove("USER")
         .env("LOGNAME", "")
         .args([
@@ -755,7 +755,7 @@ fn user_escape_falls_back_to_pwuid_when_user_env_is_empty() {
              echo hi",
         ])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
     // Extract the value between `<` and `> echo hi` on the trace line.
@@ -783,7 +783,7 @@ fn user_escape_falls_back_to_pwuid_when_user_env_is_empty() {
 
 #[test]
 fn bash_5_1_nickname_escape_is_treated_as_unknown() {
-    // § 13.8: "Meiksh shall not recognize \N; it is emitted as two
+    // § 13.8: "Reef shall not recognize \N; it is emitted as two
     // raw bytes per Section 6.6."
     let stderr = run_xtrace(r"'[\N] '", true);
     assert!(
@@ -802,7 +802,7 @@ fn parameter_expansion_error_in_ps4_does_not_abort_xtrace() {
     // reference is the canonical failure driver. The shell must
     // still emit the traced command even if the prompt's parameter
     // pass raises.
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args([
             "-c",
             "set -o bash_prompts\n\
@@ -812,7 +812,7 @@ fn parameter_expansion_error_in_ps4_does_not_abort_xtrace() {
              echo survived 2>&1 || true",
         ])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     // The exit status may be non-zero (set -u raised), but the
     // traced command and/or its output must still be present.
     let combined = format!(

@@ -37,8 +37,9 @@ pub fn test_shell() -> Shell {
     let mut options = ShellOptions::default();
     options.emacs_mode = false;
     Shell {
+        highlight_commands: false,
         options,
-        shell_name: b"meiksh"[..].into(),
+        shell_name: b"reef"[..].into(),
         shared: Rc::new(SharedEnv {
             vars: crate::shell::vars::VarTable::default(),
             aliases: ShellMap::default(),

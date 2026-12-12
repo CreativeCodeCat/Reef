@@ -50,8 +50,8 @@ mod tests {
         run_trace(
             trace_entries![
                 ..vec![
-                    t_stderr("meiksh: line 1: unterminated single quote"),
-                    t_stderr("meiksh: expand"),
+                    t_stderr("reef: line 1: unterminated single quote"),
+                    t_stderr("reef: expand"),
                 ],
             ],
             || {
@@ -71,7 +71,7 @@ mod tests {
     #[test]
     fn shell_error_status_helpers_work() {
         run_trace(
-            trace_entries![..vec![t_stderr("meiksh: missing script")]],
+            trace_entries![..vec![t_stderr("reef: missing script")]],
             || {
                 let shell = test_shell();
                 let error = shell.diagnostic(127, b"missing script");

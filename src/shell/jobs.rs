@@ -785,8 +785,8 @@ mod tests {
     fn continue_job_errors_when_job_missing() {
         run_trace(
             trace_entries![
-                write(fd(sys::constants::STDERR_FILENO), bytes(b"meiksh: job 99: not found\n")) -> auto,
-                write(fd(sys::constants::STDERR_FILENO), bytes(b"meiksh: job 99: not found\n")) -> auto,
+                write(fd(sys::constants::STDERR_FILENO), bytes(b"reef: job 99: not found\n")) -> auto,
+                write(fd(sys::constants::STDERR_FILENO), bytes(b"reef: job 99: not found\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();
@@ -803,13 +803,13 @@ mod tests {
     fn source_path_errors_when_file_missing() {
         run_trace(
             trace_entries![
-                open("/definitely/missing-meiksh-script", _, _) -> err(sys::constants::ENOENT),
-                write(fd(sys::constants::STDERR_FILENO), bytes(b"meiksh: No such file or directory\n")) -> auto,
+                open("/definitely/missing-reef-script", _, _) -> err(sys::constants::ENOENT),
+                write(fd(sys::constants::STDERR_FILENO), bytes(b"reef: No such file or directory\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();
                 let error = shell
-                    .source_path(b"/definitely/missing-meiksh-script")
+                    .source_path(b"/definitely/missing-reef-script")
                     .expect_err("missing source");
                 assert_ne!(error.exit_status(), 0);
             },
@@ -875,7 +875,7 @@ mod tests {
         run_trace(
             trace_entries![write(
                 fd(sys::constants::STDERR_FILENO),
-                bytes(b"meiksh: wait: pid 999999 is not a child of this shell\n"),
+                bytes(b"reef: wait: pid 999999 is not a child of this shell\n"),
             ) -> auto,],
             || {
                 let mut shell = test_shell();
@@ -996,9 +996,9 @@ mod tests {
         run_trace(
             trace_entries![
                 waitpid(int(2002), _, int(sys::constants::WUNTRACED)) -> err(sys::constants::ECHILD),
-                ..vec![t_stderr("meiksh: No child processes")],
+                ..vec![t_stderr("reef: No child processes")],
                 ..trace_entries![waitpid(int(99), _, int(sys::constants::WUNTRACED)) -> err(sys::constants::ECHILD),],
-                ..vec![t_stderr("meiksh: No child processes")],
+                ..vec![t_stderr("reef: No child processes")],
             ],
             || {
                 let mut shell = test_shell();
@@ -1016,7 +1016,7 @@ mod tests {
                 signal(int(sys::constants::SIGINT), _) -> 0,
                 waitpid(int(2003), _, int(sys::constants::WUNTRACED)) -> interrupt(sys::constants::SIGINT),
                 waitpid(int(2004), _, int(sys::constants::WUNTRACED)) -> err(sys::constants::ECHILD),
-                ..vec![t_stderr("meiksh: No child processes")],
+                ..vec![t_stderr("reef: No child processes")],
             ],
             || {
                 let mut shell = test_shell();
@@ -1267,7 +1267,7 @@ mod tests {
         run_trace(
             trace_entries![
                 waitpid(int(5002), _, int(sys::constants::WUNTRACED)) -> err(sys::constants::ECHILD),
-                ..vec![t_stderr("meiksh: No child processes")],
+                ..vec![t_stderr("reef: No child processes")],
             ],
             || {
                 let mut shell = test_shell();

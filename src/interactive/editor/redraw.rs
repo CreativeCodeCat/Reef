@@ -75,6 +75,8 @@
 //! correct option.
 
 use crate::bstr;
+use crate::hash::ShellSet;
+use crate::interactive::highlight;
 use crate::sys;
 
 use super::input::write_bytes;
@@ -548,6 +550,10 @@ struct Snapshot {
     /// distinguishable from a real `(end_row + 1, 0)` end.
     end_row: usize,
     end_col: usize,
+    /// Highlight mark for each byte of `line` at the previous redraw
+    /// (see [`highlight`]). A change in marks forces a redraw from the
+    /// first byte that changed, just like a change in text does.
+    marks: Vec<u8>,
 }
 
 /// Per-edit-session redraw state. Carries the snapshot used by
@@ -564,6 +570,9 @@ pub(crate) struct DrawAnchor {
     /// the terminal width is unknown — the incremental path requires
     /// a known `cols` to compute visual positions.
     prev: Option<Snapshot>,
+    /// Command names that count as known for highlighting. `None`
+    /// turns highlighting off, and the line is drawn plain.
+    known: Option<ShellSet<Vec<u8>>>,
 }
 
 impl DrawAnchor {
@@ -599,6 +608,32 @@ impl DrawAnchor {
     pub(crate) fn reset(&mut self) {
         self.prev = None;
     }
+
+    /// Turn command highlighting on, with `names` as the commands that
+    /// exist. Pass the set once per editor entry.
+    pub(crate) fn set_command_names(&mut self, names: ShellSet<Vec<u8>>) {
+        self.known = Some(names);
+    }
+
+    /// One highlight mark per byte of `line`.
+    fn marks_for(&self, line: &[u8]) -> Vec<u8> {
+        match &self.known {
+            Some(names) => highlight::marks(line, &|name| names.contains(name)),
+            None => vec![highlight::PLAIN; line.len()],
+        }
+    }
+}
+
+/// Position of the first byte where the previous draw and this one
+/// differ, in text or in highlight marks. Rounded down to a character
+/// boundary so the redraw starts on a whole character.
+fn first_diff(prev: &Snapshot, line: &[u8], marks: &[u8]) -> usize {
+    let text = first_diff_byte(&prev.line, line);
+    let shared = prev.line.len().min(line.len());
+    let mark = (0..shared)
+        .find(|&i| prev.marks.get(i).copied().unwrap_or(highlight::PLAIN) != marks[i])
+        .unwrap_or(shared);
+    round_down_to_char_boundary(line, text.min(mark))
 }
 
 /// Byte offset of the first character that differs between `old` and
@@ -664,10 +699,12 @@ fn move_cursor_relative_into(out: &mut Vec<u8>, from: (usize, usize), to: (usize
 /// [`walk`] of the buffer prefix up to the diff byte. Returning a raw
 /// walker-style `ScreenPos` (col in `0..=cols`) keeps pending-wrap
 /// distinguishable from "after a `\n` + PS2".
+#[allow(clippy::too_many_arguments)]
 fn write_tail_emitting_ps2(
     emit_stdout: &mut dyn FnMut(&[u8]),
     emit_stderr: &mut dyn FnMut(&[u8]),
     tail: &[u8],
+    marks: &[u8],
     ps2: &[u8],
     ps2_w: usize,
     start_row: usize,
@@ -677,12 +714,14 @@ fn write_tail_emitting_ps2(
     let mut row = start_row;
     let mut col = start_col;
     let mut chunk_start = 0;
+    let mut style = highlight::PLAIN;
     let mut i = 0;
     while i < tail.len() {
         if tail[i] == b'\n' {
             if i > chunk_start {
                 emit_stdout(&tail[chunk_start..i]);
             }
+            set_style(emit_stdout, &mut style, highlight::PLAIN);
             emit_stdout(b"\n");
             emit_stderr(ps2);
             row += 1;
@@ -690,6 +729,16 @@ fn write_tail_emitting_ps2(
             i += 1;
             chunk_start = i;
             continue;
+        }
+        let mark = marks.get(i).copied().unwrap_or(highlight::PLAIN);
+        if mark != style {
+            // The color changes here. Send the text before it in the old
+            // color, then the new color. The SGR bytes take no columns.
+            if i > chunk_start {
+                emit_stdout(&tail[chunk_start..i]);
+            }
+            chunk_start = i;
+            set_style(emit_stdout, &mut style, mark);
         }
         let (wc, len) = sys::locale::decode_char(&tail[i..]);
         let step = if len == 0 { 1 } else { len };
@@ -710,7 +759,27 @@ fn write_tail_emitting_ps2(
     if chunk_start < tail.len() {
         emit_stdout(&tail[chunk_start..]);
     }
+    set_style(emit_stdout, &mut style, highlight::PLAIN);
     ScreenPos { row, col }
+}
+
+/// Switch the terminal to the color for `next`, if it is not already in
+/// that color. Resets first when leaving a color, so nothing that comes
+/// after the line is painted in it.
+fn set_style(emit: &mut dyn FnMut(&[u8]), style: &mut u8, next: u8) {
+    if *style == next {
+        return;
+    }
+    if *style != highlight::PLAIN {
+        emit(b"\x1b[m");
+    }
+    match next {
+        highlight::GREEN => emit(b"\x1b[32m"),
+        highlight::RED => emit(b"\x1b[31m"),
+        highlight::BLUE => emit(b"\x1b[34m"),
+        _ => {}
+    }
+    *style = next;
 }
 
 /// Build the byte stream for an incremental redraw and emit it
@@ -728,8 +797,9 @@ fn incremental_into(
     ps1_w: usize,
     ps2_w: usize,
     cols: usize,
+    marks: &[u8],
 ) -> Snapshot {
-    let diff = first_diff_byte(&prev.line, line);
+    let diff = first_diff(prev, line, marks);
     let diff_pos = walk(line, diff, ps1_w, ps2_w, cols);
     let diff_target = normalize(diff_pos, cols);
 
@@ -771,6 +841,7 @@ fn incremental_into(
             emit_stdout,
             emit_stderr,
             &line[diff..],
+            &marks[diff..],
             ps2,
             ps2_w,
             diff_target.row,
@@ -846,6 +917,7 @@ fn incremental_into(
         cursor_col: cursor_target.col,
         end_row: end_pos.row,
         end_col: end_pos.col,
+        marks: marks.to_vec(),
     }
 }
 
@@ -867,6 +939,7 @@ fn full_repaint_into(
     ps1_w: usize,
     ps2_w: usize,
     cols_opt: Option<usize>,
+    marks: &[u8],
 ) -> Option<Snapshot> {
     // 1. Move up to col 0 of the prompt's row (if we know the
     //    previous cursor row), then clear from there to end of screen.
@@ -898,8 +971,17 @@ fn full_repaint_into(
 
     // 3. Walk the buffer, writing chunks of bytes to stdout and the
     //    PS2 bytes to stderr at each embedded `\n`.
-    let end_pos =
-        write_tail_emitting_ps2(emit_stdout, emit_stderr, line, ps2, ps2_w, 0, ps1_w, cols);
+    let end_pos = write_tail_emitting_ps2(
+        emit_stdout,
+        emit_stderr,
+        line,
+        marks,
+        ps2,
+        ps2_w,
+        0,
+        ps1_w,
+        cols,
+    );
 
     // 4. Position the cursor on the target cell.
     let cursor_target = normalize(walk(line, cursor, ps1_w, ps2_w, cols), cols);
@@ -924,6 +1006,7 @@ fn full_repaint_into(
         cursor_col: cursor_target.col,
         end_row: end_pos.row,
         end_col: end_pos.col,
+        marks: marks.to_vec(),
     })
 }
 
@@ -945,6 +1028,7 @@ fn redraw_internal(
     let ps1_w = prompt_visible_width(prompt);
     let ps2_w = prompt_visible_width(ps2);
 
+    let marks = anchor.marks_for(line);
     let take_incremental = cols > 0
         && match &anchor.prev {
             Some(p) => p.cols == cols && p.prompt == prompt && p.ps2 == ps2,
@@ -966,6 +1050,7 @@ fn redraw_internal(
             ps1_w,
             ps2_w,
             cols,
+            &marks,
         );
         anchor.prev = Some(new_snapshot);
     } else {
@@ -995,6 +1080,7 @@ fn redraw_internal(
             ps1_w,
             ps2_w,
             cols_opt,
+            &marks,
         );
         anchor.prev = new_snapshot;
     }
@@ -1081,6 +1167,7 @@ mod tests {
         let end_pos = walk(line, line.len(), ps1_w, ps2_w, cols);
         let cursor_target = normalize(walk(line, cursor, ps1_w, ps2_w, cols), cols);
         DrawAnchor {
+            known: None,
             prev: Some(Snapshot {
                 line: line.to_vec(),
                 prompt: prompt.to_vec(),
@@ -1090,6 +1177,7 @@ mod tests {
                 cursor_col: cursor_target.col,
                 end_row: end_pos.row,
                 end_col: end_pos.col,
+                marks: Vec::new(),
             }),
         }
     }
@@ -1713,6 +1801,7 @@ mod tests {
                 // 0..=1, cursor parked manually at (0, 6) (simulating
                 // a backward-word jump inside the wrapped buffer).
                 let mut anchor = DrawAnchor {
+                    known: None,
                     prev: Some(Snapshot {
                         line: b"abcdefghijklmnopqr".to_vec(),
                         prompt: b"$ ".to_vec(),
@@ -1722,6 +1811,7 @@ mod tests {
                         cursor_col: 6,
                         end_row: 1,
                         end_col: 10,
+                        marks: Vec::new(),
                     }),
                 };
                 // C-k from cursor 4: "abcd" (4 chars + 2 = 6 cells).

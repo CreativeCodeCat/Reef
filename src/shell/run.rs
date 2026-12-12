@@ -26,7 +26,7 @@ impl Shell {
     fn diagnostic_at(&self, line: usize, status: i32, msg: &[u8]) -> ShellError {
         if line > 0 && !self.interactive {
             let out = ByteWriter::new()
-                .bytes(b"meiksh: line ")
+                .bytes(b"reef: line ")
                 .usize_val(line)
                 .bytes(b": ")
                 .bytes(msg)
@@ -35,7 +35,7 @@ impl Shell {
             let _ = sys::fd_io::write_all_fd(sys::constants::STDERR_FILENO, &out);
         } else {
             let out = ByteWriter::new()
-                .bytes(b"meiksh: ")
+                .bytes(b"reef: ")
                 .bytes(msg)
                 .byte(b'\n')
                 .finish();
@@ -124,6 +124,7 @@ impl Shell {
         Self::init_pwd(&mut vars);
         let positional = std::mem::take(&mut options.positional);
         Ok(Self {
+            highlight_commands: false,
             positional,
             options,
             shell_name,
@@ -211,6 +212,7 @@ impl Shell {
             .unwrap_or_else(|| shell_name_from_args(&args).into());
         let positional = std::mem::take(&mut options.positional);
         Ok(Self {
+            highlight_commands: false,
             positional,
             interactive: options.force_interactive,
             options,
@@ -720,7 +722,7 @@ impl Shell {
 }
 
 pub(super) fn shell_name_from_args(args: &[Vec<u8>]) -> Vec<u8> {
-    args.first().cloned().unwrap_or_else(|| b"meiksh".to_vec())
+    args.first().cloned().unwrap_or_else(|| b"reef".to_vec())
 }
 
 pub(super) fn parse_options(args: &[Vec<u8>]) -> Result<ShellOptions, ShellError> {
@@ -732,7 +734,7 @@ pub(super) fn parse_options(args: &[Vec<u8>]) -> Result<ShellOptions, ShellError
             let command = args.get(index + 1).ok_or_else(|| {
                 let _ = sys::fd_io::write_all_fd(
                     sys::constants::STDERR_FILENO,
-                    b"meiksh: -c requires an argument\n",
+                    b"reef: -c requires an argument\n",
                 );
                 ShellError::Status(2)
             })?;
@@ -745,7 +747,7 @@ pub(super) fn parse_options(args: &[Vec<u8>]) -> Result<ShellOptions, ShellError
             let enabled = arg == b"-o";
             let name = args.get(index + 1).ok_or_else(|| {
                 let out = ByteWriter::new()
-                    .bytes(b"meiksh: ")
+                    .bytes(b"reef: ")
                     .bytes(arg)
                     .bytes(b" requires an argument\n")
                     .finish();
@@ -755,7 +757,7 @@ pub(super) fn parse_options(args: &[Vec<u8>]) -> Result<ShellOptions, ShellError
             options.set_named_option(name, enabled).map_err(|e| {
                 let msg = option_error_message(&e);
                 let out = ByteWriter::new()
-                    .bytes(b"meiksh: ")
+                    .bytes(b"reef: ")
                     .bytes(&msg)
                     .byte(b'\n')
                     .finish();
@@ -793,7 +795,7 @@ pub(super) fn parse_options(args: &[Vec<u8>]) -> Result<ShellOptions, ShellError
                     _ => options.set_short_option(ch, enabled).map_err(|e| {
                         let msg = option_error_message(&e);
                         let out = ByteWriter::new()
-                            .bytes(b"meiksh: ")
+                            .bytes(b"reef: ")
                             .bytes(&msg)
                             .byte(b'\n')
                             .finish();
@@ -806,7 +808,7 @@ pub(super) fn parse_options(args: &[Vec<u8>]) -> Result<ShellOptions, ShellError
                 let command = args.get(index + 1).ok_or_else(|| {
                     let _ = sys::fd_io::write_all_fd(
                         sys::constants::STDERR_FILENO,
-                        b"meiksh: -c requires an argument\n",
+                        b"reef: -c requires an argument\n",
                     );
                     ShellError::Status(2)
                 })?;
@@ -926,7 +928,7 @@ pub(super) fn stdin_parse_error_requires_more_input(error: &syntax::ParseError) 
 pub(super) fn classify_script_read_error(path: &[u8], error: sys::error::SysError) -> ShellError {
     if error.is_enoent() {
         let msg = ByteWriter::new()
-            .bytes(b"meiksh: ")
+            .bytes(b"reef: ")
             .bytes(path)
             .bytes(b": not found\n")
             .finish();
@@ -934,7 +936,7 @@ pub(super) fn classify_script_read_error(path: &[u8], error: sys::error::SysErro
         ShellError::Status(127)
     } else {
         let msg = ByteWriter::new()
-            .bytes(b"meiksh: ")
+            .bytes(b"reef: ")
             .bytes(path)
             .bytes(b": ")
             .bytes(&error.strerror())
@@ -976,14 +978,14 @@ mod tests {
         run_trace(
             trace_entries![
                 ..vec![
-                    t_stderr("meiksh: -c requires an argument"),
-                    t_stderr("meiksh: -o requires an argument"),
-                    t_stderr("meiksh: invalid option name: bogus"),
+                    t_stderr("reef: -c requires an argument"),
+                    t_stderr("reef: -o requires an argument"),
+                    t_stderr("reef: invalid option name: bogus"),
                 ],
             ],
             || {
                 let options = parse_options(&[
-                    b"meiksh".to_vec(),
+                    b"reef".to_vec(),
                     b"-c".to_vec(),
                     b"echo ok".to_vec(),
                     b"name".to_vec(),
@@ -1001,7 +1003,7 @@ mod tests {
                 assert_eq!(options.positional, vec![b"arg".to_vec()]);
 
                 let options = parse_options(&[
-                    b"meiksh".to_vec(),
+                    b"reef".to_vec(),
                     b"-n".to_vec(),
                     b"-i".to_vec(),
                     b"-f".to_vec(),
@@ -1016,7 +1018,7 @@ mod tests {
                 assert_eq!(options.positional, vec![b"a".to_vec()]);
 
                 let options = parse_options(&[
-                    b"meiksh".to_vec(),
+                    b"reef".to_vec(),
                     b"-s".to_vec(),
                     b"arg1".to_vec(),
                     b"arg2".to_vec(),
@@ -1025,14 +1027,13 @@ mod tests {
                 assert_eq!(options.script_path, None);
                 assert_eq!(options.positional, vec![b"arg1".to_vec(), b"arg2".to_vec()]);
 
-                let options =
-                    parse_options(&[b"meiksh".to_vec(), b"-is".to_vec(), b"arg".to_vec()])
-                        .expect("parse -is");
+                let options = parse_options(&[b"reef".to_vec(), b"-is".to_vec(), b"arg".to_vec()])
+                    .expect("parse -is");
                 assert!(options.force_interactive);
                 assert_eq!(options.positional, vec![b"arg".to_vec()]);
 
                 let options = parse_options(&[
-                    b"meiksh".to_vec(),
+                    b"reef".to_vec(),
                     b"-a".to_vec(),
                     b"-u".to_vec(),
                     b"-o".to_vec(),
@@ -1048,15 +1049,15 @@ mod tests {
                 assert_eq!(options.script_path, Some(b"script.sh".to_vec()));
 
                 let error =
-                    parse_options(&[b"meiksh".to_vec(), b"-c".to_vec()]).expect_err("missing arg");
+                    parse_options(&[b"reef".to_vec(), b"-c".to_vec()]).expect_err("missing arg");
                 assert_eq!(error.exit_status(), 2);
 
-                let error = parse_options(&[b"meiksh".to_vec(), b"-o".to_vec()])
-                    .expect_err("missing -o arg");
+                let error =
+                    parse_options(&[b"reef".to_vec(), b"-o".to_vec()]).expect_err("missing -o arg");
                 assert_eq!(error.exit_status(), 2);
 
                 let options = parse_options(&[
-                    b"meiksh".to_vec(),
+                    b"reef".to_vec(),
                     b"-o".to_vec(),
                     b"pipefail".to_vec(),
                     b"s.sh".to_vec(),
@@ -1064,7 +1065,7 @@ mod tests {
                 .expect("parse -o pipefail");
                 assert!(options.pipefail);
 
-                let error = parse_options(&[b"meiksh".to_vec(), b"-o".to_vec(), b"bogus".to_vec()])
+                let error = parse_options(&[b"reef".to_vec(), b"-o".to_vec(), b"bogus".to_vec()])
                     .expect_err("bad -o name");
                 assert_eq!(error.exit_status(), 2);
             },
@@ -1122,10 +1123,10 @@ mod tests {
     #[test]
     fn parse_options_covers_dashdash_and_unknown_flags() {
         run_trace(
-            trace_entries![..vec![t_stderr("meiksh: invalid option: z")]],
+            trace_entries![..vec![t_stderr("reef: invalid option: z")]],
             || {
                 let options = parse_options(&[
-                    b"meiksh".to_vec(),
+                    b"reef".to_vec(),
                     b"--".to_vec(),
                     b"arg1".to_vec(),
                     b"arg2".to_vec(),
@@ -1134,12 +1135,12 @@ mod tests {
                 assert_eq!(options.positional, vec![b"arg1".to_vec(), b"arg2".to_vec()]);
 
                 let error =
-                    parse_options(&[b"meiksh".to_vec(), b"-z".to_vec(), b"script.sh".to_vec()])
+                    parse_options(&[b"reef".to_vec(), b"-z".to_vec(), b"script.sh".to_vec()])
                         .expect_err("invalid option");
                 assert_eq!(error.exit_status(), 2);
 
                 let options = parse_options(&[
-                    b"meiksh".to_vec(),
+                    b"reef".to_vec(),
                     b"-fC".to_vec(),
                     b"+f".to_vec(),
                     b"script.sh".to_vec(),
@@ -1150,7 +1151,7 @@ mod tests {
                 assert_eq!(options.script_path, Some(b"script.sh".to_vec()));
 
                 let options = parse_options(&[
-                    b"meiksh".to_vec(),
+                    b"reef".to_vec(),
                     b"-inuv".to_vec(),
                     b"+nuv".to_vec(),
                     b"script.sh".to_vec(),
@@ -1163,7 +1164,7 @@ mod tests {
                 assert_eq!(options.script_path, Some(b"script.sh".to_vec()));
 
                 let options =
-                    parse_options(&[b"meiksh".to_vec(), b"-".to_vec()]).expect("parse lone dash");
+                    parse_options(&[b"reef".to_vec(), b"-".to_vec()]).expect("parse lone dash");
                 assert_eq!(options.script_path, None);
                 assert!(options.positional.is_empty());
             },
@@ -1328,8 +1329,8 @@ mod tests {
         run_trace(
             trace_entries![
                 ..vec![
-                    t_stderr("meiksh: missing: not found"),
-                    t_stderr("meiksh: bad: Input/output error"),
+                    t_stderr("reef: missing: not found"),
+                    t_stderr("reef: bad: Input/output error"),
                 ],
             ],
             || {
@@ -1376,7 +1377,7 @@ mod tests {
                 fork() -> err(sys::constants::EINVAL),
                 write(
                     fd(sys::constants::STDERR_FILENO),
-                    bytes(b"meiksh: Invalid argument\n"),
+                    bytes(b"reef: Invalid argument\n"),
                 ) -> auto,
             ],
             || {
@@ -1436,10 +1437,10 @@ mod tests {
     #[test]
     fn parse_options_combined_c_with_other_flags() {
         run_trace(
-            trace_entries![..vec![t_stderr("meiksh: -c requires an argument")]],
+            trace_entries![..vec![t_stderr("reef: -c requires an argument")]],
             || {
                 let options = parse_options(&[
-                    b"meiksh".to_vec(),
+                    b"reef".to_vec(),
                     b"-ac".to_vec(),
                     b"echo ok".to_vec(),
                     b"name".to_vec(),
@@ -1456,7 +1457,7 @@ mod tests {
                 );
 
                 let options =
-                    parse_options(&[b"meiksh".to_vec(), b"-euc".to_vec(), b"echo ok".to_vec()])
+                    parse_options(&[b"reef".to_vec(), b"-euc".to_vec(), b"echo ok".to_vec()])
                         .expect("parse -euc");
                 assert!(options.errexit);
                 assert!(options.nounset);
@@ -1465,7 +1466,7 @@ mod tests {
                     Some(b"echo ok".as_slice())
                 );
 
-                let error = parse_options(&[b"meiksh".to_vec(), b"-ec".to_vec()])
+                let error = parse_options(&[b"reef".to_vec(), b"-ec".to_vec()])
                     .expect_err("missing -c arg");
                 assert_eq!(error.exit_status(), 2);
             },
@@ -1520,7 +1521,7 @@ mod tests {
                 read(fd(sys::constants::STDIN_FILENO), _) -> err(sys::constants::EIO),
                 write(
                     fd(sys::constants::STDERR_FILENO),
-                    bytes(b"meiksh: Input/output error\n"),
+                    bytes(b"reef: Input/output error\n"),
                 ) -> auto,
             ],
             || {
@@ -1549,7 +1550,7 @@ mod tests {
     #[test]
     fn maybe_run_stdin_source_parse_error() {
         run_trace(
-            trace_entries![..vec![t_stderr("meiksh: line 1: expected command")]],
+            trace_entries![..vec![t_stderr("reef: line 1: expected command")]],
             || {
                 let mut shell = test_shell();
                 let mut source = b"if true\n".to_vec();
@@ -1593,7 +1594,7 @@ mod tests {
             trace_entries![
                 access(str("nonexistent-script"), int(0)) -> err(sys::constants::ENOENT),
                 stat(str("/usr/bin/nonexistent-script"), any) -> err(sys::constants::ENOENT),
-                ..vec![t_stderr("meiksh: nonexistent-script: not found")],
+                ..vec![t_stderr("reef: nonexistent-script: not found")],
             ],
             || {
                 let mut shell = test_shell();
@@ -1617,7 +1618,7 @@ mod tests {
                 read(fd(10), _) -> bytes(b"#!/bin/sh\0binary-data"),
                 read(fd(10), _) -> 0,
                 close(fd(10)) -> 0,
-                ..vec![t_stderr("meiksh: binary-script: cannot execute")],
+                ..vec![t_stderr("reef: binary-script: cannot execute")],
             ],
             || {
                 let shell = test_shell();
@@ -1665,8 +1666,8 @@ mod tests {
     #[test]
     fn from_args_constructs_shell_from_argv() {
         run_trace(trace_entries![getpid() -> pid(999),], || {
-            let shell = Shell::from_args(&["meiksh", "-c", "echo hello"]).expect("from_args");
-            assert_eq!(&*shell.shell_name, b"meiksh");
+            let shell = Shell::from_args(&["reef", "-c", "echo hello"]).expect("from_args");
+            assert_eq!(&*shell.shell_name, b"reef");
         });
     }
 
@@ -1674,7 +1675,7 @@ mod tests {
     fn run_builtin_assignment_error() {
         run_trace(
             trace_entries![
-                write(fd(2), bytes(b"meiksh: x: readonly variable\n")) -> auto,
+                write(fd(2), bytes(b"reef: x: readonly variable\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();

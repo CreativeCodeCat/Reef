@@ -264,14 +264,14 @@ begin interactive test "bg output goes to stdout"
   sleep 500ms
   sendraw 1a
   expect "(Stopped|Suspended)"
-  send "bg > /tmp/meiksh_bg_out 2>/dev/null"
+  send "bg > /tmp/reef_bg_out 2>/dev/null"
   expect "$ "
-  send "cat /tmp/meiksh_bg_out"
+  send "cat /tmp/reef_bg_out"
   expect "\[[[:digit:]]+\]"
   expect "$ "
   send "kill %1 2>/dev/null; wait"
   expect "$ "
-  send "rm -f /tmp/meiksh_bg_out"
+  send "rm -f /tmp/reef_bg_out"
   expect "$ "
   sendeof
   wait

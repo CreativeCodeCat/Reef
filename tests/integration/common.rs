@@ -8,8 +8,8 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-pub fn meiksh() -> &'static str {
-    env!("CARGO_BIN_EXE_meiksh")
+pub fn reef() -> &'static str {
+    env!("CARGO_BIN_EXE_reef")
 }
 
 pub struct TempDir {
@@ -42,25 +42,25 @@ impl Drop for TempDir {
     }
 }
 
-pub fn run_meiksh_with_stdin(script: &str, stdin: &[u8]) -> std::process::Output {
-    let mut child = Command::new(meiksh())
+pub fn run_reef_with_stdin(script: &str, stdin: &[u8]) -> std::process::Output {
+    let mut child = Command::new(reef())
         .args(["-c", script])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("spawn meiksh");
+        .expect("spawn reef");
     child
         .stdin
         .take()
         .expect("stdin")
         .write_all(stdin)
         .expect("write stdin");
-    child.wait_with_output().expect("wait for meiksh")
+    child.wait_with_output().expect("wait for reef")
 }
 
-pub fn run_meiksh_with_nonblocking_stdin(stdin: &[u8]) -> std::process::Output {
-    let mut command = Command::new(meiksh());
+pub fn run_reef_with_nonblocking_stdin(stdin: &[u8]) -> std::process::Output {
+    let mut command = Command::new(reef());
     unsafe {
         command.pre_exec(|| sys::set_nonblocking(0, true));
     }
@@ -69,17 +69,17 @@ pub fn run_meiksh_with_nonblocking_stdin(stdin: &[u8]) -> std::process::Output {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("spawn meiksh with nonblocking stdin");
+        .expect("spawn reef with nonblocking stdin");
     let mut child_stdin = child.stdin.take().expect("stdin");
     std::thread::sleep(std::time::Duration::from_millis(100));
     child_stdin.write_all(stdin).expect("write delayed stdin");
     drop(child_stdin);
-    child.wait_with_output().expect("wait for meiksh")
+    child.wait_with_output().expect("wait for reef")
 }
 
 pub fn run_interactive(input: &[u8]) -> std::process::Output {
     // Point `HOME` at a fresh empty directory and drop `ENV` so the
-    // spawned `meiksh -i` does NOT source the developer's personal
+    // spawned `reef -i` does NOT source the developer's personal
     // `~/.profile` / `~/.shrc`. On FreeBSD the default `~/.profile`
     // calls `fortune freebsd-tips` which prints a random tip on
     // every interactive login; that random text bleeds into stdout
@@ -87,10 +87,10 @@ pub fn run_interactive(input: &[u8]) -> std::process::Output {
     // command output (e.g. `fc_reexec_mode` counts occurrences of
     // "first"). Tests that specifically exercise startup-file
     // sourcing (`interactive_shell_sources_home_profile`, ...) set
-    // `HOME` and `ENV` themselves and use `Command::new(meiksh())`
+    // `HOME` and `ENV` themselves and use `Command::new(reef())`
     // directly rather than this helper, so they are unaffected.
-    let home = TempDir::new("meiksh-itest-home");
-    let mut child = Command::new(meiksh())
+    let home = TempDir::new("reef-itest-home");
+    let mut child = Command::new(reef())
         .arg("-i")
         .env("HOME", home.path())
         .env_remove("ENV")

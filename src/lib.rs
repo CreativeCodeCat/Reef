@@ -25,7 +25,7 @@ macro_rules! syscall_test {
             let trace = $crate::syscall_test!(@trace_entries $($trace)*);
             $crate::sys::test_support::run_trace(trace, || {
                 let mut shell = $crate::shell::state::Shell::from_args(
-                    &["meiksh", $($arg),*]
+                    &["reef", $($arg),*]
                 ).expect("Shell::from_args");
                 let _ = shell.run();
             });

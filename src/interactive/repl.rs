@@ -68,7 +68,7 @@ pub(super) fn run_loop(shell: &mut Shell) -> Result<i32, ShellError> {
         // every `sleep N &` (matching exactly the duration of
         // `sleep`'s own argument when it's short, since the kernel
         // delivers SIGCHLD precisely as the sleep finishes), which
-        // makes interactive `meiksh -i` and the matrix runner's
+        // makes interactive `reef -i` and the matrix runner's
         // `expect "$ "` time out. Using a deadline keeps the
         // cap honest at ~25 ms regardless of sleep granularity.
         let reaped = if shell.jobs.is_empty() {
@@ -115,7 +115,7 @@ pub(super) fn run_loop(shell: &mut Shell) -> Result<i32, ShellError> {
                 if !accumulated.is_empty() {
                     let _ = sys::fd_io::write_all_fd(
                         sys::constants::STDERR_FILENO,
-                        b"meiksh: unexpected EOF while looking for matching token\n",
+                        b"reef: unexpected EOF while looking for matching token\n",
                     );
                     accumulated.clear();
                 }
@@ -287,7 +287,7 @@ mod tests {
                 ..read_line_trace(b"echo 'unterminated\n"),
                 write(fd(sys::constants::STDERR_FILENO), bytes(b"> ")) -> auto,
                 read(fd(sys::constants::STDIN_FILENO), _) -> 0,
-                write(fd(sys::constants::STDERR_FILENO), bytes(b"meiksh: unexpected EOF while looking for matching token\n")) -> auto,
+                write(fd(sys::constants::STDERR_FILENO), bytes(b"reef: unexpected EOF while looking for matching token\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();
@@ -431,7 +431,7 @@ mod tests {
             trace_entries![
                 signal(int(sys::constants::SIGCHLD), _) -> 0,
                 write(fd(sys::constants::STDERR_FILENO), bytes(b"$ ")) -> err(sys::constants::EIO),
-                write(fd(sys::constants::STDERR_FILENO), bytes(b"meiksh: Input/output error\n")) -> auto,
+                write(fd(sys::constants::STDERR_FILENO), bytes(b"reef: Input/output error\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();
@@ -483,7 +483,7 @@ mod tests {
                 open(str("/tmp/hist"), _, _) -> fd(10),
                 write(fd(10), bytes(b"$(\n")) -> int(3),
                 close(fd(10)) -> 0,
-                write(fd(sys::constants::STDERR_FILENO), bytes(b"meiksh: line 2: unterminated command substitution\n")) -> int(50),
+                write(fd(sys::constants::STDERR_FILENO), bytes(b"reef: line 2: unterminated command substitution\n")) -> int(48),
                 write(fd(sys::constants::STDERR_FILENO), bytes(b"$ ")) -> int(2),
                 read(fd(sys::constants::STDIN_FILENO), _) -> bytes(b""),
             ],

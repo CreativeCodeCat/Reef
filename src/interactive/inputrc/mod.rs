@@ -5,7 +5,7 @@
 //! * [`load_from_path`] — read a file, parse each line, apply the
 //!   accepted directives to the given [`EmacsContext`]. Non-fatal
 //!   diagnostics are written to `stderr` in the
-//!   `meiksh: <file>: line <n>: <msg>` format required by spec § 7.
+//!   `reef: <file>: line <n>: <msg>` format required by spec § 7.
 //! * [`apply_line`] — parse a single line (used by the `bind` builtin
 //!   one-argument form).
 //!
@@ -118,7 +118,7 @@ impl Conditions {
 /// Read `path` and apply its directives to `ctx`. Diagnostics are
 /// returned in the [`Report`], with a one-based `line` number. The
 /// function takes care of writing the human-readable
-/// `meiksh: <path>: line <n>: <msg>` lines to stderr itself.
+/// `reef: <path>: line <n>: <msg>` lines to stderr itself.
 pub(crate) fn load_from_path(
     path: &[u8],
     ctx: &mut EmacsContext,
@@ -314,7 +314,7 @@ fn parse_line(
 }
 
 pub(crate) fn emit_diagnostic(file: &[u8], diag: &Diagnostic) {
-    let mut msg = b"meiksh: ".to_vec();
+    let mut msg = b"reef: ".to_vec();
     msg.extend_from_slice(file);
     if diag.line > 0 {
         msg.extend_from_slice(b": line ");

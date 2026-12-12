@@ -973,7 +973,7 @@ impl ViState {
                 actions.push(ViAction::Return(Some(s)));
             }
             b'v' => {
-                let mut tmp = b"/tmp/meiksh_vi_edit_".to_vec();
+                let mut tmp = b"/tmp/reef_vi_edit_".to_vec();
                 bstr::push_u64(&mut tmp, sys::process::current_pid() as u64);
                 if let Ok(fd) = sys::fs::open_file(
                     &tmp,

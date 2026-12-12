@@ -1,6 +1,6 @@
 # External Shell POSIX Compliance Procedure
 
-This procedure tests a given shell against the meiksh POSIX conformance test
+This procedure tests a given shell against the reef POSIX conformance test
 suites and produces a compliance report documenting verified non-compliances.
 
 ## Inputs
@@ -159,7 +159,7 @@ Observed:
 - **Portable reproduction.** The reproduction section must work on any POSIX
   system with the shell installed. Use absolute paths to the shell binary
   where practical. Do not reference expect_pty, `.md` test files, or any
-  meiksh-specific tooling.
+  reef-specific tooling.
 - **Cross-references welcome.** When another well-known shell handles the same
   case correctly, a brief cross-reference helps confirm the finding (e.g.
   "dash handles this correctly: `dash -c '...'`").
@@ -177,7 +177,7 @@ Observed:
 If Step 2 identified test bugs (category B), fix them:
 
 1. Edit the `.md` test file to correct the expectation.
-2. Re-run the corrected test against both the external shell and meiksh to
+2. Re-run the corrected test against both the external shell and reef to
    confirm it now passes (or fails only due to a genuine shell difference).
 3. Run `cargo fmt` and `cargo test` to ensure nothing is broken.
 

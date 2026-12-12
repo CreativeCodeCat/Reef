@@ -176,7 +176,7 @@ mod tests {
     #[test]
     fn lineno_parse_error_unterminated_single_quote() {
         run_trace(
-            trace_entries![..vec![t_stderr("meiksh: line 3: unterminated single quote")]],
+            trace_entries![..vec![t_stderr("reef: line 3: unterminated single quote")]],
             || {
                 let mut shell = test_shell();
                 let _ = shell.execute_string(b"true\ntrue\necho '");
@@ -187,7 +187,7 @@ mod tests {
     #[test]
     fn lineno_parse_error_unterminated_double_quote() {
         run_trace(
-            trace_entries![..vec![t_stderr("meiksh: line 2: unterminated double quote")]],
+            trace_entries![..vec![t_stderr("reef: line 2: unterminated double quote")]],
             || {
                 let mut shell = test_shell();
                 let _ = shell.execute_string(b"true\necho \"hello");
@@ -198,7 +198,7 @@ mod tests {
     #[test]
     fn lineno_parse_error_empty_if_condition() {
         run_trace(
-            trace_entries![..vec![t_stderr("meiksh: line 3: expected command list after 'if'",)]],
+            trace_entries![..vec![t_stderr("reef: line 3: expected command list after 'if'",)]],
             || {
                 let mut shell = test_shell();
                 let _ = shell.execute_string(b"true\nif\nthen true; fi");
@@ -209,7 +209,7 @@ mod tests {
     #[test]
     fn lineno_expand_nounset_on_line_2() {
         run_trace(
-            trace_entries![..vec![t_stderr("meiksh: line 2: MISSING: parameter not set")]],
+            trace_entries![..vec![t_stderr("reef: line 2: MISSING: parameter not set")]],
             || {
                 let mut shell = test_shell();
                 shell.options.nounset = true;
@@ -221,7 +221,7 @@ mod tests {
     #[test]
     fn lineno_expand_error_on_line_3() {
         run_trace(
-            trace_entries![..vec![t_stderr("meiksh: line 3: NOVAR: must be set")]],
+            trace_entries![..vec![t_stderr("reef: line 3: NOVAR: must be set")]],
             || {
                 let mut shell = test_shell();
                 let _ = shell.execute_string(b"true\ntrue\n: ${NOVAR?must be set}");
@@ -232,7 +232,7 @@ mod tests {
     #[test]
     fn lineno_runtime_break_outside_loop() {
         run_trace(
-            trace_entries![..vec![t_stderr("meiksh: line 2: break: only meaningful in a loop",)]],
+            trace_entries![..vec![t_stderr("reef: line 2: break: only meaningful in a loop",)]],
             || {
                 let mut shell = test_shell();
                 let _ = shell.execute_string(b"true\nbreak");
@@ -243,7 +243,7 @@ mod tests {
     #[test]
     fn lineno_runtime_readonly_assignment() {
         run_trace(
-            trace_entries![..vec![t_stderr("meiksh: line 2: X: readonly variable")]],
+            trace_entries![..vec![t_stderr("reef: line 2: X: readonly variable")]],
             || {
                 let mut shell = test_shell();
                 let _ = shell.execute_string(b"readonly X=1\nX=2");
@@ -275,7 +275,7 @@ mod tests {
         run_trace(
             trace_entries![write(
                 fd(sys::constants::STDERR_FILENO),
-                bytes(b"meiksh: line 1: set: invalid option: Z\n"),
+                bytes(b"reef: line 1: set: invalid option: Z\n"),
             ) -> auto,],
             || {
                 let mut shell = test_shell();
@@ -290,7 +290,7 @@ mod tests {
         run_trace(
             trace_entries![write(
                 fd(sys::constants::STDERR_FILENO),
-                bytes(b"meiksh: set: invalid option: Z\n"),
+                bytes(b"reef: set: invalid option: Z\n"),
             ) -> auto,],
             || {
                 let mut shell = test_shell();

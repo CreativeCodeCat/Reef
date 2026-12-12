@@ -23,36 +23,36 @@ mod prompt;
 mod redirection;
 mod shell_options;
 
-use common::meiksh;
+use common::reef;
 use std::process::Command;
 
 // ── Core execution ──
 
 #[test]
 fn executes_simple_command_string() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "printf hi"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     assert_eq!(String::from_utf8_lossy(&output.stdout), "hi");
 }
 
 #[test]
 fn executes_pipeline() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "printf hi | wc -c"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "2");
 }
 
 #[test]
 fn handles_background_wait() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "sleep 0.1 & wait"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
 }

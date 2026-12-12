@@ -1,7 +1,7 @@
-use super::interactive_common::{PtyChild, spawn_meiksh_pty};
+use super::interactive_common::{PtyChild, spawn_reef_pty};
 use std::time::Duration;
 
-// Integration tests that drive `meiksh -i` over a real PTY. The shell
+// Integration tests that drive `reef -i` over a real PTY. The shell
 // only activates its vi-mode line editor, terminal-mode wrappers
 // (`tcgetattr` / `tcsetattr`), and the locale wrappers used by
 // rendering (`encode_char`, `to_upper`, `to_lower`, `char_width`) when
@@ -27,7 +27,7 @@ use std::time::Duration;
 /// permutation) in the error line instead.
 #[test]
 fn vi_mode_tilde_toggle_over_pty_flips_case_before_submit() {
-    let Some(mut pty): Option<PtyChild> = spawn_meiksh_pty(&[]) else {
+    let Some(mut pty): Option<PtyChild> = spawn_reef_pty(&[]) else {
         // Host has no PTY support — nothing to assert on in that case.
         return;
     };

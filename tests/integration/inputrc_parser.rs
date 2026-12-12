@@ -1,12 +1,12 @@
 //! Integration tests for the inputrc parser (`docs/features/inputrc.md`).
 //!
-//! These exercises drive a real `meiksh -i` process with a
+//! These exercises drive a real `reef -i` process with a
 //! test-controlled inputrc via the `INPUTRC` environment variable, so
 //! they cover both the parser (recursion guard, `$include`, `$if
 //! mode=`) and the downstream keymap application (macro expansion,
 //! keyseq rebind).
 
-use super::interactive_common::{PtyChild, spawn_meiksh_pty};
+use super::interactive_common::{PtyChild, spawn_reef_pty};
 use std::io::Write;
 use std::time::Duration;
 
@@ -28,10 +28,10 @@ fn write_rc(path: &str, body: &[u8]) {
 
 #[test]
 fn inputrc_recursion_guard_reports_diagnostic() {
-    let path = format!("/tmp/meiksh-rc-rec-{}", std::process::id());
+    let path = format!("/tmp/reef-rc-rec-{}", std::process::id());
     write_rc(&path, format!("$include {path}\n").as_bytes());
     let env = [("INPUTRC", path.as_str())];
-    let Some(mut pty) = spawn_meiksh_pty(&env) else {
+    let Some(mut pty) = spawn_reef_pty(&env) else {
         let _ = std::fs::remove_file(&path);
         return;
     };
@@ -63,10 +63,10 @@ fn inputrc_recursion_guard_reports_diagnostic() {
 
 #[test]
 fn inputrc_unknown_variable_reports_but_does_not_abort() {
-    let path = format!("/tmp/meiksh-rc-unk-{}", std::process::id());
+    let path = format!("/tmp/reef-rc-unk-{}", std::process::id());
     write_rc(&path, b"set who-knows off\nset completion-ignore-case on\n");
     let env = [("INPUTRC", path.as_str())];
-    let Some(mut pty) = spawn_meiksh_pty(&env) else {
+    let Some(mut pty) = spawn_reef_pty(&env) else {
         let _ = std::fs::remove_file(&path);
         return;
     };
@@ -100,17 +100,17 @@ fn inputrc_input_meta_and_output_meta_accepted() {
     //     set input-meta on
     //     set output-meta on
     //
-    // Meiksh must accept these as recognized variables (even though
+    // Reef must accept these as recognized variables (even though
     // they currently have no runtime effect — see
     // `docs/features/emacs-editing-mode.md` Section 15.11) instead of
     // emitting "unknown variable" diagnostics.
-    let path = format!("/tmp/meiksh-rc-meta-{}", std::process::id());
+    let path = format!("/tmp/reef-rc-meta-{}", std::process::id());
     write_rc(
         &path,
         b"set input-meta on\nset output-meta on\nset meta-flag off\n",
     );
     let env = [("INPUTRC", path.as_str())];
-    let Some(mut pty) = spawn_meiksh_pty(&env) else {
+    let Some(mut pty) = spawn_reef_pty(&env) else {
         let _ = std::fs::remove_file(&path);
         return;
     };
@@ -131,18 +131,18 @@ fn inputrc_input_meta_and_output_meta_accepted() {
     );
 }
 
-/// Spawn meiksh with a test-controlled inputrc and the given TERM,
+/// Spawn reef with a test-controlled inputrc and the given TERM,
 /// force a re-read of the inputrc via `bind -f`, dump the resulting
 /// keymap to a side-channel file (so the PTY echo of the command
 /// doesn't pollute the match), and return the `(pty_output,
 /// dump_file_contents)` pair.
 fn capture_bind_dump_for_term(rc_body: &[u8], term: &str, tag: &str) -> Option<(Vec<u8>, Vec<u8>)> {
     let pid = std::process::id();
-    let rc_path = format!("/tmp/meiksh-rc-{tag}-{pid}");
-    let dump_path = format!("/tmp/meiksh-dump-{tag}-{pid}");
+    let rc_path = format!("/tmp/reef-rc-{tag}-{pid}");
+    let dump_path = format!("/tmp/reef-dump-{tag}-{pid}");
     write_rc(&rc_path, rc_body);
     let env = [("INPUTRC", rc_path.as_str()), ("TERM", term)];
-    let mut pty = match spawn_meiksh_pty(&env) {
+    let mut pty = match spawn_reef_pty(&env) {
         Some(p) => p,
         None => {
             let _ = std::fs::remove_file(&rc_path);
@@ -164,7 +164,7 @@ fn capture_bind_dump_for_term(rc_body: &[u8], term: &str, tag: &str) -> Option<(
 #[test]
 fn inputrc_if_term_matches_current_term() {
     // $if term=<name> shall match both the full TERM and the portion
-    // before the first `-`. Launching meiksh with TERM=rxvt-unicode
+    // before the first `-`. Launching reef with TERM=rxvt-unicode
     // and an inputrc that only rebinds inside `$if term=rxvt` must
     // therefore apply that binding. The key sequence `C-x m` is
     // chosen because it is not bound by default, so its presence in
@@ -212,13 +212,13 @@ fn inputrc_if_mode_emacs_branch_wins() {
     // Point C-a at end-of-line under $if mode=emacs. The parent test
     // just checks that this rebind was accepted without diagnostics;
     // actual key-press behavior is covered by the emacs_mode suite.
-    let path = format!("/tmp/meiksh-rc-if-{}", std::process::id());
+    let path = format!("/tmp/reef-rc-if-{}", std::process::id());
     write_rc(
         &path,
         b"$if mode=emacs\n\"\\C-a\": end-of-line\n$else\n\"\\C-a\": beginning-of-line\n$endif\n",
     );
     let env = [("INPUTRC", path.as_str())];
-    let Some(mut pty) = spawn_meiksh_pty(&env) else {
+    let Some(mut pty) = spawn_reef_pty(&env) else {
         let _ = std::fs::remove_file(&path);
         return;
     };

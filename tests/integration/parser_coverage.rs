@@ -1,9 +1,9 @@
-use super::common::meiksh;
+use super::common::reef;
 use std::process::Command;
 
 #[test]
 fn find_closing_paren_with_quotes() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "echo $(echo \"(not a paren)\")"])
         .output()
         .expect("run");
@@ -13,7 +13,7 @@ fn find_closing_paren_with_quotes() {
 
 #[test]
 fn find_closing_brace_with_nested_arith() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "x=5; echo ${x:-$((1+2))}"])
         .output()
         .expect("run");
@@ -23,7 +23,7 @@ fn find_closing_brace_with_nested_arith() {
 
 #[test]
 fn find_closing_brace_with_nested_cmd_sub() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "unset x; echo ${x:-$(echo nested)}"])
         .output()
         .expect("run");
@@ -33,7 +33,7 @@ fn find_closing_brace_with_nested_cmd_sub() {
 
 #[test]
 fn find_closing_brace_with_nested_brace() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "y=inner; unset x; echo ${x:-${y:-default}}"])
         .output()
         .expect("run");
@@ -43,7 +43,7 @@ fn find_closing_brace_with_nested_brace() {
 
 #[test]
 fn arith_with_single_quotes() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "echo $(( '1' + '2' ))"])
         .output()
         .expect("run");
@@ -53,7 +53,7 @@ fn arith_with_single_quotes() {
 
 #[test]
 fn arith_with_double_quotes() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "x=5; echo $(( \"$x\" + 1 ))"])
         .output()
         .expect("run");
@@ -63,7 +63,7 @@ fn arith_with_double_quotes() {
 
 #[test]
 fn braced_with_backslash_in_word() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", r#"unset x; echo "${x:-hello\ world}""#])
         .output()
         .expect("run");
@@ -73,7 +73,7 @@ fn braced_with_backslash_in_word() {
 
 #[test]
 fn braced_with_single_quote_in_word() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "unset x; echo ${x:-'literal text'}"])
         .output()
         .expect("run");
@@ -83,7 +83,7 @@ fn braced_with_single_quote_in_word() {
 
 #[test]
 fn find_closing_brace_with_quotes() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", r#"unset x; echo ${x:-"}"}"#])
         .output()
         .expect("run");
@@ -93,7 +93,7 @@ fn find_closing_brace_with_quotes() {
 
 #[test]
 fn find_closing_brace_with_single_quotes() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "unset x; echo ${x:-'}'}"])
         .output()
         .expect("run");
@@ -103,7 +103,7 @@ fn find_closing_brace_with_single_quotes() {
 
 #[test]
 fn find_closing_brace_with_escape() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", r#"unset x; echo "${x:-\}ok}""#])
         .output()
         .expect("run");
@@ -113,7 +113,7 @@ fn find_closing_brace_with_escape() {
 
 #[test]
 fn double_quote_backslash_special_chars() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", r#"echo "a\$b\\c\`d\"e""#])
         .output()
         .expect("run");
@@ -123,7 +123,7 @@ fn double_quote_backslash_special_chars() {
 
 #[test]
 fn dollar_single_quote_unknown_escape() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "printf '%s' $'\\z'"])
         .output()
         .expect("run");
@@ -133,7 +133,7 @@ fn dollar_single_quote_unknown_escape() {
 
 #[test]
 fn dollar_single_quote_hex_no_digits() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "printf '%s' $'\\xZZ'"])
         .output()
         .expect("run");
@@ -143,7 +143,7 @@ fn dollar_single_quote_hex_no_digits() {
 
 #[test]
 fn arith_in_find_closing_brace() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "x=5; echo ${x:-$((2+3))}"])
         .output()
         .expect("run");
@@ -153,7 +153,7 @@ fn arith_in_find_closing_brace() {
 
 #[test]
 fn double_quote_with_backtick_in_braced_word() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "unset x; echo \"${x:-`echo hi`}\""])
         .output()
         .expect("run");
@@ -163,7 +163,7 @@ fn double_quote_with_backtick_in_braced_word() {
 
 #[test]
 fn double_quote_backslash_non_special() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", r#"echo "\a\b\z""#])
         .output()
         .expect("run");
@@ -173,7 +173,7 @@ fn double_quote_backslash_non_special() {
 
 #[test]
 fn braced_with_double_quote_in_word() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "unset x; echo ${x:-\"hello world\"}"])
         .output()
         .expect("run");
@@ -183,7 +183,7 @@ fn braced_with_double_quote_in_word() {
 
 #[test]
 fn braced_with_backslash_escape_in_word() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "unset x; echo \"${x:-a\\\\b}\""])
         .output()
         .expect("run");
@@ -193,7 +193,7 @@ fn braced_with_backslash_escape_in_word() {
 
 #[test]
 fn braced_with_nested_command_sub_in_braced() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "unset x; echo ${x:-$(echo ${y:-deep})}"])
         .output()
         .expect("run");
@@ -203,7 +203,7 @@ fn braced_with_nested_command_sub_in_braced() {
 
 #[test]
 fn backtick_in_braced_word_of_parts() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "unset x; echo \"${x:-`echo tick`}\""])
         .output()
         .expect("run");
@@ -213,7 +213,7 @@ fn backtick_in_braced_word_of_parts() {
 
 #[test]
 fn dollar_single_quote_octal_escape() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "printf '%s' $'\\101\\102\\103'"])
         .output()
         .expect("run");
@@ -223,7 +223,7 @@ fn dollar_single_quote_octal_escape() {
 
 #[test]
 fn find_paren_with_escaped_paren() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "echo $(echo '()')"])
         .output()
         .expect("run");
@@ -233,7 +233,7 @@ fn find_paren_with_escaped_paren() {
 
 #[test]
 fn backslash_newline_at_start_of_word() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "echo \\\nhello"])
         .output()
         .expect("run");
@@ -243,7 +243,7 @@ fn backslash_newline_at_start_of_word() {
 
 #[test]
 fn braced_arith_and_cmd_sub_in_find_brace() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "unset x; echo ${x:-$((1+2))$(echo ok)}"])
         .output()
         .expect("run");
@@ -253,7 +253,7 @@ fn braced_arith_and_cmd_sub_in_find_brace() {
 
 #[test]
 fn paren_with_double_quotes_in_cmd_sub() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "echo $(echo \"hi()\")"])
         .output()
         .expect("run");
@@ -263,7 +263,7 @@ fn paren_with_double_quotes_in_cmd_sub() {
 
 #[test]
 fn paren_with_backslash_in_cmd_sub() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "echo $(echo a\\)b)"])
         .output()
         .expect("run");
@@ -272,7 +272,7 @@ fn paren_with_backslash_in_cmd_sub() {
 
 #[test]
 fn arith_with_nested_parens_in_find_arith() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "echo $((2 * (3 + (4 - 1))))"])
         .output()
         .expect("run");
@@ -282,7 +282,7 @@ fn arith_with_nested_parens_in_find_arith() {
 
 #[test]
 fn braced_positional_large_index() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "echo ${100:-none}"])
         .output()
         .expect("run");
@@ -292,7 +292,7 @@ fn braced_positional_large_index() {
 
 #[test]
 fn arith_with_double_quotes_in_find_arith() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "x=5; echo $((\"$x\" + 1))"])
         .output()
         .expect("run");
@@ -302,7 +302,7 @@ fn arith_with_double_quotes_in_find_arith() {
 
 #[test]
 fn braced_word_dquote_with_dollar_var() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "y=val; unset x; echo ${x:-\"pre$y post\"}"])
         .output()
         .expect("run");
@@ -312,7 +312,7 @@ fn braced_word_dquote_with_dollar_var() {
 
 #[test]
 fn braced_word_dquote_with_backtick() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "unset x; echo ${x:-\"pre`echo bt`post\"}"])
         .output()
         .expect("run");
@@ -322,7 +322,7 @@ fn braced_word_dquote_with_backtick() {
 
 #[test]
 fn braced_word_dquote_with_backslash_dollar() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "unset x; echo \"${x:-a\\$b}\""])
         .output()
         .expect("run");
@@ -332,7 +332,7 @@ fn braced_word_dquote_with_backslash_dollar() {
 
 #[test]
 fn braced_word_dquote_with_backslash_backtick() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "unset x; echo \"${x:-a\\`echo b\\`c}\""])
         .output()
         .expect("run");
@@ -341,7 +341,7 @@ fn braced_word_dquote_with_backslash_backtick() {
 
 #[test]
 fn braced_word_top_level_backslash() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "unset x; echo \"${x:-a\\nb}\""])
         .output()
         .expect("run");
@@ -352,7 +352,7 @@ fn braced_word_top_level_backslash() {
 
 #[test]
 fn braced_word_top_level_dollar() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "y=inner; unset x; echo ${x:-$y}"])
         .output()
         .expect("run");
@@ -362,7 +362,7 @@ fn braced_word_top_level_dollar() {
 
 #[test]
 fn braced_word_top_level_backtick() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "unset x; echo ${x:-`echo back`}"])
         .output()
         .expect("run");
@@ -372,7 +372,7 @@ fn braced_word_top_level_backtick() {
 
 #[test]
 fn scan_raw_word_hash_comment() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "cat <<END\n# not a comment\nEND"])
         .output()
         .expect("run");
@@ -385,7 +385,7 @@ fn scan_raw_word_hash_comment() {
 
 #[test]
 fn scan_raw_word_backslash_eof() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "echo hello\\"])
         .output()
         .expect("run");
@@ -396,7 +396,7 @@ fn scan_raw_word_backslash_eof() {
 
 #[test]
 fn scan_raw_word_dollar_construct() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "x=val; cat <<END\n${x}\nEND"])
         .output()
         .expect("run");
@@ -406,7 +406,7 @@ fn scan_raw_word_dollar_construct() {
 
 #[test]
 fn build_dollar_parts_short_dollar() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "echo \"$ end\""])
         .output()
         .expect("run");
@@ -416,7 +416,7 @@ fn build_dollar_parts_short_dollar() {
 
 #[test]
 fn classify_dollar_empty_braces() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "echo ${}"])
         .output()
         .expect("run");
@@ -427,7 +427,7 @@ fn classify_dollar_empty_braces() {
 
 #[test]
 fn classify_braced_name_digit_overflow() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "echo ${99999999999999999999:-overflow}"])
         .output()
         .expect("run");
@@ -437,7 +437,7 @@ fn classify_braced_name_digit_overflow() {
 
 #[test]
 fn classify_braced_op_all_ops() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args([
             "-c",
             "v=abcabc; echo \"[${v%%a*}][${v%a*}][${v##*a}][${v#*a}]\"",
@@ -453,7 +453,7 @@ fn classify_braced_op_all_ops() {
 
 #[test]
 fn classify_braced_op_colon_ops() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args([
             "-c",
             "unset a; a=''; echo ${a:=v1}; echo ${a:?err}; echo ${a:+alt}; b=''; echo ${b:-def}",
@@ -471,7 +471,7 @@ fn classify_braced_op_colon_ops() {
 
 #[test]
 fn parse_braced_name_special_chars() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "set -- a b; echo ${!} ${$} ${?} ${*} ${@}"])
         .output()
         .expect("run");
@@ -483,7 +483,7 @@ fn parse_braced_name_special_chars() {
 
 #[test]
 fn scan_raw_word_backslash_newline_at_start() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "cat <<\\\nEOF\nhello\nEOF"])
         .output()
         .expect("run");
@@ -493,7 +493,7 @@ fn scan_raw_word_backslash_newline_at_start() {
 
 #[test]
 fn scan_raw_word_backslash_escape() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "cat <<E\\ F\nhello\nE F"])
         .output()
         .expect("run");

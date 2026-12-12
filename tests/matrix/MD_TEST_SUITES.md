@@ -504,7 +504,7 @@ The goal is to bring an existing suite to full coverage of all testable
 normative statements in its POSIX standard sections.
 
 **Important constraint:** only the target `.md` test suite file is modified.
-`meiksh` source code (`src/`, `tests/`, etc.) must not be changed during this
+`reef` source code (`src/`, `tests/`, etc.) must not be changed during this
 procedure.
 
 ### Step 1: Audit the standard text for untested statements

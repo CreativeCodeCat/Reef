@@ -756,7 +756,7 @@ mod tests {
         assert!(expand_parameter_dollar(&mut ctx, b"${HOME").is_err());
         assert_eq!(
             expand_parameter_dollar(&mut ctx, b"$0").expect("zero"),
-            (b"meiksh".to_vec(), 2)
+            (b"reef".to_vec(), 2)
         );
         assert_eq!(
             expand_parameter_dollar(&mut ctx, b"$?").expect("special"),
@@ -1115,7 +1115,7 @@ mod tests {
             let ctx = FakeContext::new();
             let cache = crate::shell::vars::CachedVarBinding::default();
             let zero = lookup_param_cached(&ctx, &cache, b"0").expect("$0");
-            assert_eq!(&*zero, b"meiksh");
+            assert_eq!(&*zero, b"reef");
             // `$?` (last exit status) — a special parameter.
             let last = lookup_param_cached(&ctx, &cache, b"?").expect("$?");
             assert_eq!(&*last, b"0");

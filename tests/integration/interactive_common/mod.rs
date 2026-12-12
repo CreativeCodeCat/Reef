@@ -14,7 +14,7 @@
     dead_code
 )]
 
-use super::common::meiksh;
+use super::common::reef;
 use super::sys;
 use std::io::{Read, Write};
 use std::os::fd::{FromRawFd, RawFd};
@@ -24,13 +24,13 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
-/// Temporary diagnostic gate. Set `MEIKSH_PTY_TRACE=1` in the
+/// Temporary diagnostic gate. Set `REEF_PTY_TRACE=1` in the
 /// environment when running an interactive PTY test to make the
 /// harness eprintln every send/drain/exit step. Used to localize a
 /// platform-specific test-harness regression on OpenBSD; this gate is
 /// expected to be removed once that regression is understood.
 fn pty_trace_enabled() -> bool {
-    std::env::var_os("MEIKSH_PTY_TRACE")
+    std::env::var_os("REEF_PTY_TRACE")
         .map(|v| v != "0" && v != "" && v != "false")
         .unwrap_or(false)
 }
@@ -54,7 +54,7 @@ fn pty_dump(label: &str, bytes: &[u8]) {
 /// Interactive PTY tests share a single process-wide mutex to keep
 /// them from contending for the host's scarce PTY slots when cargo's
 /// test harness runs them in parallel with the rest of the suite.
-/// Every entry point that spawns a `meiksh -i` PTY acquires this
+/// Every entry point that spawns a `reef -i` PTY acquires this
 /// guard and hands it to [`PtyChild`]; it is released when the guard
 /// (and therefore the child) are dropped.
 fn pty_test_lock() -> &'static Mutex<()> {
@@ -62,7 +62,7 @@ fn pty_test_lock() -> &'static Mutex<()> {
     LOCK.get_or_init(|| Mutex::new(()))
 }
 
-/// A child `meiksh -i` process attached to a pseudo-terminal, with an
+/// A child `reef -i` process attached to a pseudo-terminal, with an
 /// owning handle to the primary (driver) side so tests can read and
 /// write as if they were the user's terminal.
 pub struct PtyChild {
@@ -73,25 +73,25 @@ pub struct PtyChild {
     _lock: MutexGuard<'static, ()>,
 }
 
-/// Spawn `meiksh -i` on a fresh PTY. Returns `None` when the host lacks
+/// Spawn `reef -i` on a fresh PTY. Returns `None` when the host lacks
 /// PTY support (some CI sandboxes); callers should treat that as a
-/// skip, matching the existing `spawn_pty_meiksh` convention.
+/// skip, matching the existing `spawn_pty_reef` convention.
 ///
 /// `extra_env` lets tests inject environment overrides (for example
 /// `HOME=<tmpdir>` or `LC_ALL=C.UTF-8`). `TERM` defaults to `"dumb"` so
 /// no escape sequences from the prompt layer leak into assertions;
 /// tests can still override it via `extra_env`.
-pub fn spawn_meiksh_pty(extra_env: &[(&str, &str)]) -> Option<PtyChild> {
+pub fn spawn_reef_pty(extra_env: &[(&str, &str)]) -> Option<PtyChild> {
     let lock = match pty_test_lock().lock() {
         Ok(g) => g,
         Err(p) => p.into_inner(),
     };
     let (primary, secondary) = sys::open_pty_pair()?;
-    // Mark the master fd close-on-exec so the spawned `meiksh -i`
+    // Mark the master fd close-on-exec so the spawned `reef -i`
     // child does NOT inherit a copy of it as a stray fd. The child
     // never has any business reading or writing the master end —
     // its only pty connection is the slave side wired up as
-    // stdin/stdout/stderr — and leaking the master into `meiksh`
+    // stdin/stdout/stderr — and leaking the master into `reef`
     // would (a) keep the pty alive past the parent's `close(primary)`
     // on the final `Drop`, and (b) be a latent footgun if anything
     // in the shell ever started enumerating open fds. Equivalent to
@@ -104,11 +104,11 @@ pub fn spawn_meiksh_pty(extra_env: &[(&str, &str)]) -> Option<PtyChild> {
     let stdout_fd = sys::dup_fd(secondary_fd).ok()?;
     let stderr_fd = sys::dup_fd(secondary_fd).ok()?;
 
-    let mut cmd = Command::new(meiksh());
+    let mut cmd = Command::new(reef());
     cmd.arg("-i")
         .env("TERM", "dumb")
         .env("LC_ALL", "C.UTF-8")
-        // POSIX `sh`/`meiksh -i` sources `$ENV` (commonly
+        // POSIX `sh`/`reef -i` sources `$ENV` (commonly
         // `~/.shrc` on FreeBSD). Inheriting that from the developer
         // running the suite makes every test dependent on whichever
         // rebinds, aliases, or prompts the user happens to have
@@ -124,7 +124,7 @@ pub fn spawn_meiksh_pty(extra_env: &[(&str, &str)]) -> Option<PtyChild> {
         // `history-search-backward`/`forward` (so tests asserting the
         // documented `beginning-of-history`/`end-of-history` defaults
         // would fail). Point INPUTRC at the empty character device
-        // `/dev/null`: meiksh loads it successfully (zero bytes) and
+        // `/dev/null`: reef loads it successfully (zero bytes) and
         // therefore does NOT fall through to `$HOME/.inputrc` or
         // `/etc/inputrc`. Tests that specifically exercise inputrc
         // loading override this via `extra_env`.
@@ -135,14 +135,14 @@ pub fn spawn_meiksh_pty(extra_env: &[(&str, &str)]) -> Option<PtyChild> {
         // arbitrary commands (spawning subshells via `run-parts`,
         // toggling `bash_completion`, etc.) which emit bytes onto the
         // PTY and interfere with prompt/keymap assertions downstream.
-        // The undocumented test hook `MEIKSH_SKIP_STARTUP_FILES=1`
+        // The undocumented test hook `REEF_SKIP_STARTUP_FILES=1`
         // (spec § 7) skips all three files while preserving the
-        // `MEIKSH_VERSION` marker, giving every PTY test a hermetic
+        // `REEF_VERSION` marker, giving every PTY test a hermetic
         // baseline.
         // Tests that specifically exercise startup sourcing must
-        // spawn a meiksh subprocess directly, not via this harness.
-        .env("MEIKSH_SKIP_STARTUP_FILES", "1")
-        // Interactive meiksh now loads `$HISTFILE` (or the default
+        // spawn a reef subprocess directly, not via this harness.
+        .env("REEF_SKIP_STARTUP_FILES", "1")
+        // Interactive reef now loads `$HISTFILE` (or the default
         // `$HOME/.sh_history`) into its in-memory ring at startup.
         // The harness inherits the developer's `HOME`, so without an
         // override every PTY test would seed from the real personal
@@ -274,7 +274,7 @@ impl PtyChild {
 
     /// Consume the child and wait for exit. The caller loses the handle.
     pub fn wait(mut self) -> ExitStatus {
-        self.child.wait().expect("wait for meiksh -i")
+        self.child.wait().expect("wait for reef -i")
     }
 
     /// Poll `try_wait` until the child exits or `deadline` is reached,
@@ -384,7 +384,7 @@ impl PtyChild {
     pub fn exit_and_wait(self) -> ExitStatus {
         match self.exit_and_wait_with_timeout(Duration::from_secs(5)) {
             Some(status) => status,
-            None => panic!("meiksh -i did not exit within 5s after receiving `exit\\n`"),
+            None => panic!("reef -i did not exit within 5s after receiving `exit\\n`"),
         }
     }
 }

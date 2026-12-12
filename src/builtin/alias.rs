@@ -127,15 +127,15 @@ mod tests {
                 write(fd(crate::sys::constants::STDOUT_FILENO), bytes(b"ll='ls -l'\n")) -> auto,
                 write(
                     fd(crate::sys::constants::STDERR_FILENO),
-                    bytes(b"meiksh: alias: missing: not found\n"),
+                    bytes(b"reef: alias: missing: not found\n"),
                 ) -> auto,
                 write(
                     fd(crate::sys::constants::STDERR_FILENO),
-                    bytes(b"meiksh: unalias: missing: not found\n"),
+                    bytes(b"reef: unalias: missing: not found\n"),
                 ) -> auto,
                 write(
                     fd(crate::sys::constants::STDERR_FILENO),
-                    bytes(b"meiksh: unalias: name required\n"),
+                    bytes(b"reef: unalias: name required\n"),
                 ) -> auto,
             ],
             || {

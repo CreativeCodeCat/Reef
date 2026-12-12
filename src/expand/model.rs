@@ -138,7 +138,7 @@ mod tests {
         let body = b"hello $USER\n$(printf hi)\n$((1 + 2))\n";
         let parts = build_heredoc_parts(body);
         let expanded = expand_here_document(&mut ctx, body, &parts, 0).expect("expand heredoc");
-        assert_eq!(expanded, b"hello meiksh\nprintf hi\n3\n");
+        assert_eq!(expanded, b"hello reef\nprintf hi\n3\n");
 
         let body = b"\\$USER\nline\\\ncontinued\n";
         let parts = build_heredoc_parts(body);

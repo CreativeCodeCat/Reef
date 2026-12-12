@@ -20,7 +20,7 @@ use crate::shell::error::ShellError;
 use crate::shell::state::Shell;
 
 /// Build the [`Conditions`] used when a `bind`-family call needs to
-/// run the inputrc parser. Meiksh always targets the emacs keymap,
+/// run the inputrc parser. Reef always targets the emacs keymap,
 /// and `$if term=` tests resolve against the current `$TERM`.
 fn conditions_for(shell: &Shell) -> Conditions {
     let term = shell
@@ -439,7 +439,7 @@ mod tests {
             run_trace(
                 trace_entries![write(
                     fd(crate::sys::constants::STDERR_FILENO),
-                    bytes(b"meiksh: bind: unsupported editline function: vi-cmd-mode\n"),
+                    bytes(b"reef: bind: unsupported editline function: vi-cmd-mode\n"),
                 ) -> auto,],
                 || {
                     let mut shell = test_shell();
@@ -463,7 +463,7 @@ mod tests {
             run_trace(
                 trace_entries![write(
                     fd(crate::sys::constants::STDERR_FILENO),
-                    bytes(b"meiksh: bind: unknown function: totally-made-up\n"),
+                    bytes(b"reef: bind: unknown function: totally-made-up\n"),
                 ) -> auto,],
                 || {
                     let mut shell = test_shell();
@@ -534,7 +534,7 @@ mod tests {
             run_trace(
                 trace_entries![write(
                     fd(crate::sys::constants::STDERR_FILENO),
-                    bytes(b"meiksh: bind: -r requires a keyseq\n"),
+                    bytes(b"reef: bind: -r requires a keyseq\n"),
                 ) -> auto,],
                 || {
                     let mut shell = test_shell();
@@ -552,7 +552,7 @@ mod tests {
             run_trace(
                 trace_entries![write(
                     fd(crate::sys::constants::STDERR_FILENO),
-                    bytes(b"meiksh: bind: -f requires a filename\n"),
+                    bytes(b"reef: bind: -f requires a filename\n"),
                 ) -> auto,],
                 || {
                     let mut shell = test_shell();
@@ -570,7 +570,7 @@ mod tests {
             run_trace(
                 trace_entries![write(
                     fd(crate::sys::constants::STDERR_FILENO),
-                    bytes(b"meiksh: bind: -x requires an argument\n"),
+                    bytes(b"reef: bind: -x requires an argument\n"),
                 ) -> auto,],
                 || {
                     let mut shell = test_shell();
@@ -653,7 +653,7 @@ mod tests {
                     open(_, _, _) -> err(crate::sys::constants::ENOENT),
                     write(
                         fd(crate::sys::constants::STDERR_FILENO),
-                        bytes(b"meiksh: /nonexistent/meiksh-bind-test: cannot open: /nonexistent/meiksh-bind-test\n"),
+                        bytes(b"reef: /nonexistent/reef-bind-test: cannot open: /nonexistent/reef-bind-test\n"),
                     ) -> auto,
                 ],
                 || {
@@ -663,7 +663,7 @@ mod tests {
                         &[
                             b"bind".to_vec(),
                             b"-f".to_vec(),
-                            b"/nonexistent/meiksh-bind-test".to_vec(),
+                            b"/nonexistent/reef-bind-test".to_vec(),
                         ],
                     )
                     .expect("bind -f missing");
@@ -682,7 +682,7 @@ mod tests {
             run_trace(
                 trace_entries![write(
                     fd(crate::sys::constants::STDERR_FILENO),
-                    bytes(b"meiksh: bind: dangling `^` in key sequence\n"),
+                    bytes(b"reef: bind: dangling `^` in key sequence\n"),
                 ) -> auto,],
                 || {
                     let mut shell = test_shell();
@@ -709,7 +709,7 @@ mod tests {
             run_trace(
                 trace_entries![write(
                     fd(crate::sys::constants::STDERR_FILENO),
-                    bytes(b"meiksh: -: line 1: missing `:` in binding\n"),
+                    bytes(b"reef: -: line 1: missing `:` in binding\n"),
                 ) -> auto,],
                 || {
                     let mut shell = test_shell();

@@ -466,7 +466,7 @@ mod tests {
     fn control_flow_propagates_across_functions_and_loops() {
         run_trace(
             trace_entries![
-                write(fd(sys::constants::STDERR_FILENO), bytes(b"meiksh: line 1: break: only meaningful in a loop\n")) -> auto,
+                write(fd(sys::constants::STDERR_FILENO), bytes(b"reef: line 1: break: only meaningful in a loop\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();
@@ -626,7 +626,7 @@ mod tests {
     fn for_readonly_variable_error() {
         run_trace(
             trace_entries![
-                write(fd(sys::constants::STDERR_FILENO), bytes(b"meiksh: line 1: item: readonly variable\n")) -> auto,
+                write(fd(sys::constants::STDERR_FILENO), bytes(b"reef: line 1: item: readonly variable\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();
@@ -656,7 +656,7 @@ mod tests {
         run_trace(
             trace_entries![
                 fork() -> pid(100), child: [
-                    write(fd(2), bytes(b"meiksh: line 1: bad: parameter null or not set\n")) -> auto,
+                    write(fd(2), bytes(b"reef: line 1: bad: parameter null or not set\n")) -> auto,
                 ],
                 waitpid(100, _) -> status(1),
             ],
@@ -677,7 +677,7 @@ mod tests {
                 waitpid(100, _) -> int(0),
                 waitpid(100, _) -> err(sys::constants::EINTR),
                 waitpid(100, _) -> err(sys::constants::ECHILD),
-                write(fd(2), bytes(b"meiksh: line 1: No child processes\n")) -> auto,
+                write(fd(2), bytes(b"reef: line 1: No child processes\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();
@@ -696,7 +696,7 @@ mod tests {
                 open(_, _, _) -> err(sys::constants::EACCES),
                 dup2(fd(10), fd(1)) -> fd(1),
                 close(fd(10)) -> 0,
-                write(fd(2), bytes(b"meiksh: line 1: Permission denied\n")) -> auto,
+                write(fd(2), bytes(b"reef: line 1: Permission denied\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();

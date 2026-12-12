@@ -20,7 +20,7 @@ impl FakeContext {
     pub(super) fn new() -> Self {
         let mut env = ShellMap::default();
         env.insert(b"HOME".to_vec(), b"/tmp/home".to_vec());
-        env.insert(b"USER".to_vec(), b"meiksh".to_vec());
+        env.insert(b"USER".to_vec(), b"reef".to_vec());
         env.insert(b"IFS".to_vec(), b" \t\n,".to_vec());
         env.insert(b"WORDS".to_vec(), b"one,two three".to_vec());
         env.insert(b"DELIMS".to_vec(), b",,,".to_vec());
@@ -54,7 +54,7 @@ impl Context for FakeContext {
 
     fn positional_param(&self, index: usize) -> Option<Cow<'_, [u8]>> {
         if index == 0 {
-            Some(Cow::Owned(b"meiksh".to_vec()))
+            Some(Cow::Owned(b"reef".to_vec()))
         } else {
             self.positional
                 .get(index - 1)
@@ -85,7 +85,7 @@ impl Context for FakeContext {
     }
 
     fn shell_name(&self) -> &[u8] {
-        b"meiksh"
+        b"reef"
     }
 
     fn command_substitute(&mut self, program: &Rc<Program>) -> Result<Vec<u8>, ExpandError> {
@@ -186,7 +186,7 @@ impl Context for DefaultPathContext {
 
     fn positional_param(&self, index: usize) -> Option<Cow<'_, [u8]>> {
         if index == 0 {
-            Some(Cow::Owned(b"meiksh".to_vec()))
+            Some(Cow::Owned(b"reef".to_vec()))
         } else {
             None
         }
@@ -206,7 +206,7 @@ impl Context for DefaultPathContext {
     }
 
     fn shell_name(&self) -> &[u8] {
-        b"meiksh"
+        b"reef"
     }
 
     fn command_substitute(&mut self, program: &Rc<Program>) -> Result<Vec<u8>, ExpandError> {

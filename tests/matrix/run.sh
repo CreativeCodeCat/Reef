@@ -19,7 +19,7 @@ done
 
 if ! "$has_shell"; then
     cargo build --quiet --manifest-path "$repo_root/Cargo.toml"
-    set -- --shell "$repo_root/target/debug/meiksh" "$@"
+    set -- --shell "$repo_root/target/debug/reef" "$@"
 fi
 
 if ! "$has_files"; then

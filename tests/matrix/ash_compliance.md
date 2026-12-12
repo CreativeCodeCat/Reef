@@ -7,7 +7,7 @@
 This document intentionally lists **only verified non-compliances** of the
 FreeBSD base-system `/bin/sh` (a direct descendant of the original Almquist
 shell, commonly referred to as ash). Findings are based on a matrix run of
-the meiksh POSIX conformance suites using:
+the reef POSIX conformance suites using:
 
 ```sh
 ./tests/matrix/run.sh --shell /bin/sh

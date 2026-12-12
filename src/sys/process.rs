@@ -545,7 +545,7 @@ pub(crate) fn wstopsig(status: c_int) -> i32 {
 
 #[cfg(test)]
 pub(crate) fn shell_name_from_args(args: &[Vec<u8>]) -> &[u8] {
-    args.first().map(|s| s.as_slice()).unwrap_or(b"meiksh")
+    args.first().map(|s| s.as_slice()).unwrap_or(b"reef")
 }
 
 #[cfg(test)]
@@ -581,17 +581,17 @@ mod tests {
     #[test]
     fn shell_name_from_args_returns_first_arg_or_default() {
         assert_eq!(
-            shell_name_from_args(&[b"meiksh".to_vec(), b"-c".to_vec()]),
-            b"meiksh"
+            shell_name_from_args(&[b"reef".to_vec(), b"-c".to_vec()]),
+            b"reef"
         );
-        assert_eq!(shell_name_from_args(&[]), b"meiksh");
+        assert_eq!(shell_name_from_args(&[]), b"reef");
     }
 
     #[test]
     fn execvp_failure_returns_minus_one() {
         test_support::run_trace(trace_entries![execvp(_, _) -> err(ENOENT)], || {
             assert!(
-                exec_replace(b"meiksh-command-that-does-not-exist", vec![b"x".to_vec()]).is_err()
+                exec_replace(b"reef-command-that-does-not-exist", vec![b"x".to_vec()]).is_err()
             );
         });
     }

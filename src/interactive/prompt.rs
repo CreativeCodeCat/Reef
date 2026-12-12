@@ -72,7 +72,7 @@ pub(crate) enum PromptKind {
 ///   for `Ps1Or2`. The history pass is **POSIX-mandated** for `PS1`
 ///   (POSIX.1-2024 § 2.5.3 *PS1*: "the value of this variable shall be
 ///   subjected to parameter expansion … and exclamation-mark
-///   expansion"). meiksh applies it to `PS2` as well, matching bash /
+///   expansion"). reef applies it to `PS2` as well, matching bash /
 ///   ksh / dash and consistent with POSIX leaving extensions to
 ///   `PS2` unspecified.
 /// - `Bash`: backslash-escape decoder, then parameter expansion, then
@@ -118,7 +118,7 @@ pub(crate) fn expand_full_prompt(
 
     // Pass 3: POSIX-mandated `!`/`!!` history substitution. Runs for
     // `Ps1Or2` in BOTH `Posix` and `Bash` modes. Earlier revisions
-    // gated this on `bash_prompts`, which made meiksh non-conformant
+    // gated this on `bash_prompts`, which made reef non-conformant
     // with POSIX.1-2024 § 2.5.3 (`PS1` "shall be subjected to
     // parameter expansion … and exclamation-mark expansion") in its
     // default mode. `PS3` and `PS4` are excluded — the spec only
@@ -369,7 +369,7 @@ mod tests {
     }
 
     /// § 3.6: "Prompt variables shall be re-expanded on every prompt
-    /// write. Meiksh shall not cache the expanded value." Two
+    /// write. Reef shall not cache the expanded value." Two
     /// consecutive expansions of `PS1='$TAG'` with the var mutated
     /// in between must observe the new value.
     #[test]

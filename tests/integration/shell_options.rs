@@ -1,4 +1,4 @@
-use super::common::{TempDir, meiksh, run_meiksh_with_nonblocking_stdin};
+use super::common::{TempDir, reef, run_reef_with_nonblocking_stdin};
 use super::sys;
 use std::fs;
 use std::io::Write;
@@ -10,7 +10,7 @@ use std::process::{Command, Stdio};
 
 #[test]
 fn syntax_check_accepts_valid_script() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .arg("-n")
         .stdin(std::process::Stdio::piped())
         .spawn()
@@ -19,22 +19,22 @@ fn syntax_check_accepts_valid_script() {
             child.stdin.as_mut().unwrap().write_all(b"echo ok\n")?;
             child.wait_with_output()
         })
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
 }
 
 #[test]
 fn syntax_check_rejects_reserved_word_misuse() {
-    let function_name = Command::new(meiksh())
+    let function_name = Command::new(reef())
         .args(["-n", "-c", "if() { printf bad; }"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(!function_name.status.success());
 
-    let bang_after_pipe = Command::new(meiksh())
+    let bang_after_pipe = Command::new(reef())
         .args(["-n", "-c", "echo hi | ! cat"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(!bang_after_pipe.status.success());
 }
 
@@ -42,7 +42,7 @@ fn syntax_check_rejects_reserved_word_misuse() {
 
 #[test]
 fn sh_s_option_sets_positionals_from_operands() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-s", "alpha", "beta"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -56,24 +56,24 @@ fn sh_s_option_sets_positionals_from_operands() {
                 .write_all(b"printf '%s|%s' \"$1\" \"$2\"\n")?;
             child.wait_with_output()
         })
-        .expect("run meiksh -s");
+        .expect("run reef -s");
     assert!(output.status.success());
     assert_eq!(String::from_utf8_lossy(&output.stdout), "alpha|beta");
 }
 
 #[test]
 fn sh_c_command_name_sets_special_parameter_zero() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "printf %s \"$0\"", "cmd-name", "ignored-positional"])
         .output()
-        .expect("run meiksh -c");
+        .expect("run reef -c");
     assert!(output.status.success());
     assert_eq!(String::from_utf8_lossy(&output.stdout), "cmd-name");
 }
 
 #[test]
 fn sh_lone_dash_is_ignored_and_reads_stdin() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .arg("-")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -83,14 +83,14 @@ fn sh_lone_dash_is_ignored_and_reads_stdin() {
             child.stdin.as_mut().unwrap().write_all(b"printf ok\n")?;
             child.wait_with_output()
         })
-        .expect("run meiksh -");
+        .expect("run reef -");
     assert!(output.status.success());
     assert_eq!(String::from_utf8_lossy(&output.stdout), "ok");
 }
 
 #[test]
 fn sh_stdin_does_not_read_ahead_past_the_current_command() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -103,7 +103,7 @@ fn sh_stdin_does_not_read_ahead_past_the_current_command() {
                 .write_all(b"cat\necho after\n")?;
             child.wait_with_output()
         })
-        .expect("run meiksh");
+        .expect("run reef");
 
     assert!(output.status.success());
     assert_eq!(String::from_utf8_lossy(&output.stdout), "echo after\n");
@@ -112,7 +112,7 @@ fn sh_stdin_does_not_read_ahead_past_the_current_command() {
 
 #[test]
 fn sh_forces_blocking_reads_on_nonblocking_standard_input() {
-    let output = run_meiksh_with_nonblocking_stdin(b"printf blocking\n");
+    let output = run_reef_with_nonblocking_stdin(b"printf blocking\n");
 
     assert!(output.status.success());
     assert_eq!(String::from_utf8_lossy(&output.stdout), "blocking");
@@ -121,17 +121,17 @@ fn sh_forces_blocking_reads_on_nonblocking_standard_input() {
 
 #[test]
 fn sh_startup_option_subset_supports_allexport_nounset_verbose_named_o_and_dollar_dash() {
-    let export_output = Command::new(meiksh())
+    let export_output = Command::new(reef())
         .args(["-a", "-c", "AUTO=works; printenv AUTO"])
         .output()
-        .expect("run meiksh -a");
+        .expect("run reef -a");
     assert!(export_output.status.success());
     assert_eq!(String::from_utf8_lossy(&export_output.stdout), "works\n");
 
-    let dash_output = Command::new(meiksh())
+    let dash_output = Command::new(reef())
         .args(["-a", "-C", "-u", "-v", "-c", "printf '%s' \"$-\""])
         .output()
-        .expect("run meiksh dollar dash");
+        .expect("run reef dollar dash");
     assert!(dash_output.status.success());
     assert_eq!(String::from_utf8_lossy(&dash_output.stdout), "aCuvc");
     assert_eq!(
@@ -139,7 +139,7 @@ fn sh_startup_option_subset_supports_allexport_nounset_verbose_named_o_and_dolla
         "printf '%s' \"$-\""
     );
 
-    let named_output = Command::new(meiksh())
+    let named_output = Command::new(reef())
         .args([
             "-o",
             "noglob",
@@ -151,7 +151,7 @@ fn sh_startup_option_subset_supports_allexport_nounset_verbose_named_o_and_dolla
             "printf '%s|%s' *.definitely_missing \"$-\"",
         ])
         .output()
-        .expect("run meiksh -o noglob -o nounset -o verbose");
+        .expect("run reef -o noglob -o nounset -o verbose");
     assert!(named_output.status.success());
     assert_eq!(
         String::from_utf8_lossy(&named_output.stdout),
@@ -165,22 +165,22 @@ fn sh_startup_option_subset_supports_allexport_nounset_verbose_named_o_and_dolla
 
 #[test]
 fn sh_nounset_fails_plain_unset_expansions_but_allows_defaulting_forms() {
-    let unset_output = Command::new(meiksh())
+    let unset_output = Command::new(reef())
         .args(["-u", "-c", "printf '%s' \"$MISSING\"; printf bad"])
         .output()
-        .expect("run meiksh -u");
+        .expect("run reef -u");
     assert_eq!(unset_output.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&unset_output.stdout).is_empty());
     assert!(String::from_utf8_lossy(&unset_output.stderr).contains("MISSING: parameter not set"));
 
-    let default_output = Command::new(meiksh())
+    let default_output = Command::new(reef())
         .args(["-u", "-c", "printf '%s' \"${MISSING-default}\""])
         .output()
-        .expect("run meiksh -u default");
+        .expect("run reef -u default");
     assert!(default_output.status.success());
     assert_eq!(String::from_utf8_lossy(&default_output.stdout), "default");
 
-    let set_builtin_output = Command::new(meiksh())
+    let set_builtin_output = Command::new(reef())
         .args([
             "-c",
             "set -u; set -v; printf '%s|%s' \"$-\" \"${MISSING-fallback}\"",
@@ -197,7 +197,7 @@ fn sh_nounset_fails_plain_unset_expansions_but_allows_defaulting_forms() {
 
 #[test]
 fn sh_command_file_sets_special_parameter_zero_and_searches_path() {
-    let root = TempDir::new("meiksh-sh-path");
+    let root = TempDir::new("reef-sh-path");
     let dir = root.join("path");
     let elsewhere = root.join("cwd");
     fs::create_dir_all(&dir).expect("mkdir path dir");
@@ -212,26 +212,26 @@ fn sh_command_file_sets_special_parameter_zero_and_searches_path() {
         std::env::var("PATH").unwrap_or_default()
     );
 
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .current_dir(&elsewhere)
         .env("PATH", path)
         .arg("path-script")
         .output()
-        .expect("run meiksh command_file");
+        .expect("run reef command_file");
     assert!(output.status.success());
     assert_eq!(String::from_utf8_lossy(&output.stdout), "path-script");
 }
 
 #[test]
 fn sh_command_file_missing_and_read_errors_have_distinct_exit_statuses() {
-    let missing = Command::new(meiksh())
-        .arg("/definitely/missing-meiksh-script")
+    let missing = Command::new(reef())
+        .arg("/definitely/missing-reef-script")
         .output()
         .expect("run missing script");
     assert_eq!(missing.status.code(), Some(127));
 
-    let root = TempDir::new("meiksh-sh-readerr");
-    let read_error = Command::new(meiksh())
+    let root = TempDir::new("reef-sh-readerr");
+    let read_error = Command::new(reef())
         .arg(root.path().display().to_string())
         .output()
         .expect("run directory script path");
@@ -240,13 +240,13 @@ fn sh_command_file_missing_and_read_errors_have_distinct_exit_statuses() {
 
 #[test]
 fn sh_invalid_invocation_uses_usage_exit_status() {
-    let invalid_option = Command::new(meiksh())
+    let invalid_option = Command::new(reef())
         .arg("-z")
         .output()
         .expect("run invalid option");
     assert_eq!(invalid_option.status.code(), Some(2));
 
-    let missing_c_argument = Command::new(meiksh())
+    let missing_c_argument = Command::new(reef())
         .arg("-c")
         .output()
         .expect("run missing -c arg");
@@ -257,11 +257,11 @@ fn sh_invalid_invocation_uses_usage_exit_status() {
 
 #[test]
 fn interactive_shell_expands_env_and_continues_after_error() {
-    let home = TempDir::new("meiksh-m6-home");
+    let home = TempDir::new("reef-m6-home");
     let env_file = home.join("env.sh");
     fs::write(&env_file, "export TEST_ENV_LOADED=1\n").expect("write env file");
 
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .arg("-i")
         .env("HOME", home.path())
         .env("ENV", "${HOME}/env.sh")
@@ -277,7 +277,7 @@ fn interactive_shell_expands_env_and_continues_after_error() {
                 .write_all(b"false\nprintenv TEST_ENV_LOADED\nexit\n")?;
             child.wait_with_output()
         })
-        .expect("run meiksh interactive");
+        .expect("run reef interactive");
 
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
@@ -289,10 +289,10 @@ fn interactive_shell_expands_env_and_continues_after_error() {
 
 #[test]
 fn interactive_shell_uses_home_history_default() {
-    let home = TempDir::new("meiksh-m6-home");
+    let home = TempDir::new("reef-m6-home");
     let history = home.join(".sh_history");
 
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .arg("-i")
         .env("HOME", home.path())
         .stdin(std::process::Stdio::piped())
@@ -307,7 +307,7 @@ fn interactive_shell_uses_home_history_default() {
                 .write_all(b"printf ok\nexit\n")?;
             child.wait_with_output()
         })
-        .expect("run meiksh interactive");
+        .expect("run reef interactive");
 
     assert!(output.status.success());
     let history_contents = fs::read_to_string(&history).expect("history contents");
@@ -315,13 +315,13 @@ fn interactive_shell_uses_home_history_default() {
 }
 
 #[test]
-fn interactive_shell_exports_meiksh_version_marker() {
-    // Spec docs/features/startup-files.md § 5: the `MEIKSH_VERSION`
+fn interactive_shell_exports_reef_version_marker() {
+    // Spec docs/features/startup-files.md § 5: the `REEF_VERSION`
     // variable is set to the crate's SemVer string and exported before
     // any startup file is sourced, so a child process started inside
     // the interactive shell inherits it via `execve(2)`.
-    let home = TempDir::new("meiksh-marker-home");
-    let output = Command::new(meiksh())
+    let home = TempDir::new("reef-marker-home");
+    let output = Command::new(reef())
         .arg("-i")
         .env("HOME", home.path())
         .env_remove("ENV")
@@ -334,10 +334,10 @@ fn interactive_shell_exports_meiksh_version_marker() {
                 .stdin
                 .as_mut()
                 .unwrap()
-                .write_all(b"printenv MEIKSH_VERSION\nexit\n")?;
+                .write_all(b"printenv REEF_VERSION\nexit\n")?;
             child.wait_with_output()
         })
-        .expect("run meiksh interactive");
+        .expect("run reef interactive");
 
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
@@ -345,7 +345,7 @@ fn interactive_shell_exports_meiksh_version_marker() {
     assert_eq!(
         stdout.trim(),
         expected,
-        "MEIKSH_VERSION should be exported to the child printenv call \
+        "REEF_VERSION should be exported to the child printenv call \
          as the crate SemVer string, got stdout: {stdout:?}"
     );
 }
@@ -353,11 +353,11 @@ fn interactive_shell_exports_meiksh_version_marker() {
 #[test]
 fn interactive_shell_sources_home_profile() {
     // Spec docs/features/startup-files.md § 3.2.
-    let home = TempDir::new("meiksh-home-profile");
+    let home = TempDir::new("reef-home-profile");
     let profile = home.join(".profile");
     fs::write(&profile, "export FROM_HOME_PROFILE=home_ok\n").expect("write ~/.profile");
 
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .arg("-i")
         .env("HOME", home.path())
         .env_remove("ENV")
@@ -373,7 +373,7 @@ fn interactive_shell_sources_home_profile() {
                 .write_all(b"printenv FROM_HOME_PROFILE\nexit\n")?;
             child.wait_with_output()
         })
-        .expect("run meiksh interactive");
+        .expect("run reef interactive");
 
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
@@ -388,14 +388,14 @@ fn interactive_shell_sources_home_profile_before_env() {
     // Spec § 3: ordering is /etc/profile → ~/.profile → $ENV. The two
     // user files both assign the same variable; the final value is
     // whatever $ENV set last.
-    let home = TempDir::new("meiksh-order-home");
+    let home = TempDir::new("reef-order-home");
     let profile = home.join(".profile");
     fs::write(&profile, "ORDER_VAR=home\nexport ORDER_VAR\n").expect("write ~/.profile");
 
     let env_file = home.join("env.sh");
     fs::write(&env_file, "ORDER_VAR=env\nexport ORDER_VAR\n").expect("write env file");
 
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .arg("-i")
         .env("HOME", home.path())
         .env("ENV", &env_file)
@@ -411,7 +411,7 @@ fn interactive_shell_sources_home_profile_before_env() {
                 .write_all(b"printenv ORDER_VAR\nexit\n")?;
             child.wait_with_output()
         })
-        .expect("run meiksh interactive");
+        .expect("run reef interactive");
 
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
@@ -422,20 +422,20 @@ fn interactive_shell_sources_home_profile_before_env() {
 }
 
 #[test]
-fn interactive_shell_home_profile_can_see_meiksh_version_marker() {
-    // Spec § 5: MEIKSH_VERSION is established before ~/.profile runs
+fn interactive_shell_home_profile_can_see_reef_version_marker() {
+    // Spec § 5: REEF_VERSION is established before ~/.profile runs
     // so that profile scripts can branch on shell identity. Without
     // the marker our `.profile` writes `FROM_PROFILE=empty`; with it,
     // it writes the marker's value (the crate SemVer string).
-    let home = TempDir::new("meiksh-marker-profile");
+    let home = TempDir::new("reef-marker-profile");
     let profile = home.join(".profile");
     fs::write(
         &profile,
-        "if [ -n \"${MEIKSH_VERSION:-}\" ]; then FROM_PROFILE=\"meiksh=${MEIKSH_VERSION}\"; else FROM_PROFILE=empty; fi\nexport FROM_PROFILE\n",
+        "if [ -n \"${REEF_VERSION:-}\" ]; then FROM_PROFILE=\"reef=${REEF_VERSION}\"; else FROM_PROFILE=empty; fi\nexport FROM_PROFILE\n",
     )
     .expect("write ~/.profile");
 
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .arg("-i")
         .env("HOME", home.path())
         .env_remove("ENV")
@@ -451,14 +451,14 @@ fn interactive_shell_home_profile_can_see_meiksh_version_marker() {
                 .write_all(b"printenv FROM_PROFILE\nexit\n")?;
             child.wait_with_output()
         })
-        .expect("run meiksh interactive");
+        .expect("run reef interactive");
 
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
-    let expected = format!("meiksh={}", env!("CARGO_PKG_VERSION"));
+    let expected = format!("reef={}", env!("CARGO_PKG_VERSION"));
     assert!(
         stdout.contains(&expected),
-        "~/.profile should observe MEIKSH_VERSION={}, got stdout: {stdout}",
+        "~/.profile should observe REEF_VERSION={}, got stdout: {stdout}",
         env!("CARGO_PKG_VERSION")
     );
 }
@@ -469,18 +469,18 @@ fn non_interactive_shell_skips_startup_files() {
     // invoke `sh -c` with HOME/ENV pointing at loud files; neither
     // should run, so the command exits cleanly and prints only the
     // body of the -c string.
-    let home = TempDir::new("meiksh-noninteractive");
+    let home = TempDir::new("reef-noninteractive");
     let profile = home.join(".profile");
     fs::write(&profile, "echo FROM_HOME_PROFILE_RAN\n").expect("write ~/.profile");
     let env_file = home.join("env.sh");
     fs::write(&env_file, "echo FROM_ENV_RAN\n").expect("write env file");
 
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "echo ok"])
         .env("HOME", home.path())
         .env("ENV", &env_file)
         .output()
-        .expect("run meiksh -c");
+        .expect("run reef -c");
 
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
@@ -504,21 +504,21 @@ fn dash_c_shell_on_tty_skips_startup_files() {
     let Some((primary, secondary)) = sys::open_pty_pair() else {
         return;
     };
-    let home = TempDir::new("meiksh-tty-dash-c");
+    let home = TempDir::new("reef-tty-dash-c");
     let profile = home.join(".profile");
     fs::write(&profile, "echo FROM_HOME_PROFILE_RAN\n").expect("write ~/.profile");
     let env_file = home.join("env.sh");
     fs::write(&env_file, "echo FROM_ENV_RAN\n").expect("write env file");
 
     let output = unsafe {
-        let mut cmd = Command::new(meiksh());
+        let mut cmd = Command::new(reef());
         cmd.args(["-c", "echo ok"])
             .env("HOME", home.path())
             .env("ENV", &env_file)
             .stdin(Stdio::from_raw_fd(secondary))
             .stdout(Stdio::piped());
         cmd.pre_exec(move || sys::make_controlling_tty_in_child(secondary, true));
-        cmd.output().expect("run meiksh -c on pty")
+        cmd.output().expect("run reef -c on pty")
     };
 
     sys::close_fd(primary);
@@ -541,7 +541,7 @@ fn script_shell_on_tty_skips_startup_files() {
     let Some((primary, secondary)) = sys::open_pty_pair() else {
         return;
     };
-    let home = TempDir::new("meiksh-tty-script");
+    let home = TempDir::new("reef-tty-script");
     let profile = home.join(".profile");
     fs::write(&profile, "echo FROM_HOME_PROFILE_RAN\n").expect("write ~/.profile");
     let env_file = home.join("env.sh");
@@ -550,14 +550,14 @@ fn script_shell_on_tty_skips_startup_files() {
     fs::write(&script, "echo ok\n").expect("write script");
 
     let output = unsafe {
-        let mut cmd = Command::new(meiksh());
+        let mut cmd = Command::new(reef());
         cmd.arg(&script)
             .env("HOME", home.path())
             .env("ENV", &env_file)
             .stdin(Stdio::from_raw_fd(secondary))
             .stdout(Stdio::piped());
         cmd.pre_exec(move || sys::make_controlling_tty_in_child(secondary, true));
-        cmd.output().expect("run meiksh script on pty")
+        cmd.output().expect("run reef script on pty")
     };
 
     sys::close_fd(primary);
@@ -587,13 +587,13 @@ fn tty_stdin_with_pipe_stderr_is_not_interactive() {
         .expect("write commands to pty");
 
     let output = unsafe {
-        Command::new(meiksh())
-            .env("MEIKSH_SKIP_STARTUP_FILES", "1")
+        Command::new(reef())
+            .env("REEF_SKIP_STARTUP_FILES", "1")
             .stdin(Stdio::from_raw_fd(secondary))
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .output()
-            .expect("run meiksh with tty stdin, pipe stderr")
+            .expect("run reef with tty stdin, pipe stderr")
     };
 
     sys::close_fd(secondary);
@@ -622,14 +622,14 @@ fn tty_stdin_and_stderr_without_flags_is_implicitly_interactive() {
 
     let secondary_fd = secondary;
     let output = unsafe {
-        let mut cmd = Command::new(meiksh());
-        cmd.env("MEIKSH_SKIP_STARTUP_FILES", "1")
+        let mut cmd = Command::new(reef());
+        cmd.env("REEF_SKIP_STARTUP_FILES", "1")
             .env("TERM", "dumb")
             .env("INPUTRC", "/dev/null")
             .stdin(Stdio::from_raw_fd(secondary_fd))
             .stdout(Stdio::piped());
         cmd.pre_exec(move || sys::make_controlling_tty_in_child(secondary_fd, true));
-        cmd.output().expect("run meiksh on pty without flags")
+        cmd.output().expect("run reef on pty without flags")
     };
 
     sys::close_fd(secondary);
@@ -644,12 +644,12 @@ fn tty_stdin_and_stderr_without_flags_is_implicitly_interactive() {
 
 #[test]
 fn interactive_shell_sources_env_file() {
-    let root = TempDir::new("meiksh-env");
+    let root = TempDir::new("reef-env");
     let path = root.join("env.sh");
     let history = root.join("history.txt");
     fs::write(&path, "export TEST_ENV_LOADED=1\n").expect("write env file");
 
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .arg("-i")
         // Sandbox HOME at the temp dir so the developer's real
         // `$HOME/.profile` does not leak into the test. On a typical
@@ -676,7 +676,7 @@ fn interactive_shell_sources_env_file() {
                 .write_all(b"printenv TEST_ENV_LOADED\nexit\n")?;
             child.wait_with_output()
         })
-        .expect("run meiksh");
+        .expect("run reef");
 
     assert!(output.status.success());
 }
@@ -685,10 +685,10 @@ fn interactive_shell_sources_env_file() {
 
 #[test]
 fn xtrace_outputs_trace_to_stderr() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-xc", "echo hello"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
@@ -701,10 +701,10 @@ fn xtrace_outputs_trace_to_stderr() {
 
 #[test]
 fn xtrace_uses_custom_ps4() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-xc", "PS4='>> '; echo hello"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
@@ -715,10 +715,10 @@ fn xtrace_uses_custom_ps4() {
 
 #[test]
 fn combined_c_flag_with_other_options() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-ac", "echo $-"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(
@@ -733,10 +733,10 @@ fn combined_c_flag_with_other_options() {
 
 #[test]
 fn set_e_and_set_x_work_at_runtime() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "set -x; echo traced"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
@@ -744,10 +744,10 @@ fn set_e_and_set_x_work_at_runtime() {
         "expected xtrace output after set -x, got stderr: {stderr}"
     );
 
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "set -e; false; echo unreachable"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(!output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(!stdout.contains("unreachable"));
@@ -755,10 +755,10 @@ fn set_e_and_set_x_work_at_runtime() {
 
 #[test]
 fn dollar_dash_includes_new_option_flags() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-ec", "echo $-"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(
@@ -771,45 +771,45 @@ fn dollar_dash_includes_new_option_flags() {
 
 #[test]
 fn aliases_defined_earlier_in_same_source_affect_later_commands() {
-    let simple = Command::new(meiksh())
+    let simple = Command::new(reef())
         .args(["-c", "alias say='printf ok'\nsay"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(simple.status.success());
     assert_eq!(String::from_utf8_lossy(&simple.stdout), "ok");
 
-    let reserved = Command::new(meiksh())
+    let reserved = Command::new(reef())
         .args(["-c", "alias cond='if'\ncond true; then printf yes; fi"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(reserved.status.success());
     assert_eq!(String::from_utf8_lossy(&reserved.stdout), "yes");
 
-    let group = Command::new(meiksh())
+    let group = Command::new(reef())
         .args(["-c", "alias say='printf group'\n{ say; }"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(group.status.success());
     assert_eq!(String::from_utf8_lossy(&group.stdout), "group");
 
-    let function = Command::new(meiksh())
+    let function = Command::new(reef())
         .args(["-c", "alias say='printf fn'\nf() { say; }; f"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(function.status.success());
     assert_eq!(String::from_utf8_lossy(&function.stdout), "fn");
 
-    let conditional = Command::new(meiksh())
+    let conditional = Command::new(reef())
         .args(["-c", "alias say='printf branch'\nif true; then say; fi"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(conditional.status.success());
     assert_eq!(String::from_utf8_lossy(&conditional.stdout), "branch");
 
-    let heredoc_nested = Command::new(meiksh())
+    let heredoc_nested = Command::new(reef())
         .args(["-c", "alias say='cat'\nf() { say <<EOF\nhello\nEOF\n}; f"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(heredoc_nested.status.success());
     assert_eq!(String::from_utf8_lossy(&heredoc_nested.stdout), "hello\n");
 }
@@ -818,7 +818,7 @@ fn aliases_defined_earlier_in_same_source_affect_later_commands() {
 
 #[test]
 fn falls_back_on_enoexec_scripts() {
-    let dir = TempDir::new("meiksh-enoexec");
+    let dir = TempDir::new("reef-enoexec");
 
     let slash_script = dir.join("slash-script");
     fs::write(&slash_script, "printf slash:$1").expect("write slash script");
@@ -826,10 +826,10 @@ fn falls_back_on_enoexec_scripts() {
     permissions.set_mode(0o755);
     fs::set_permissions(&slash_script, permissions).expect("chmod slash script");
 
-    let slash_output = Command::new(meiksh())
+    let slash_output = Command::new(reef())
         .args(["-c", &format!("{} arg", slash_script.display())])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(slash_output.status.success());
     assert_eq!(String::from_utf8_lossy(&slash_output.stdout), "slash:arg");
 
@@ -844,11 +844,11 @@ fn falls_back_on_enoexec_scripts() {
         dir.path().display(),
         std::env::var("PATH").unwrap_or_default()
     );
-    let path_output = Command::new(meiksh())
+    let path_output = Command::new(reef())
         .env("PATH", path_value)
         .args(["-c", "printf piped | path-script"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(path_output.status.success());
     assert_eq!(String::from_utf8_lossy(&path_output.stdout), "piped");
 }

@@ -1,7 +1,7 @@
 //! Interactive-shell startup-file loader.
 //!
-//! Implements the meiksh startup sequence defined in
-//! `docs/features/startup-files.md`: set the exported `MEIKSH_VERSION`
+//! Implements the reef startup sequence defined in
+//! `docs/features/startup-files.md`: set the exported `REEF_VERSION`
 //! marker, then — under an identity guard — source `/etc/profile`,
 //! `$HOME/.profile`, and `$ENV`, in that order, skipping each file
 //! that does not exist.
@@ -17,33 +17,33 @@ const SYSTEM_PROFILE_PATH: &[u8] = b"/etc/profile";
 /// Name of the marker variable exported before any startup file is
 /// sourced (spec § 5). Mirrors the `BASH_VERSION` / `ZSH_VERSION` /
 /// `KSH_VERSION` convention other shells use. Scripts branch on its
-/// presence with `[ -n "${MEIKSH_VERSION:-}" ]`.
-const MEIKSH_MARKER_NAME: &[u8] = b"MEIKSH_VERSION";
+/// presence with `[ -n "${REEF_VERSION:-}" ]`.
+const REEF_MARKER_NAME: &[u8] = b"REEF_VERSION";
 
-/// Value assigned to [`MEIKSH_MARKER_NAME`]. The crate's SemVer
+/// Value assigned to [`REEF_MARKER_NAME`]. The crate's SemVer
 /// string — e.g. `"0.1.1"` — sourced at compile time from Cargo so
 /// the exported value stays in lockstep with every release. See
 /// spec § 5 for the forward-compatibility contract.
-const MEIKSH_MARKER_VALUE: &[u8] = env!("CARGO_PKG_VERSION").as_bytes();
+const REEF_MARKER_VALUE: &[u8] = env!("CARGO_PKG_VERSION").as_bytes();
 
 /// Internal test-isolation opt-out (spec § 7). When set to `1` in the
 /// environment, every file from Section 3 is skipped; the
-/// `MEIKSH_VERSION` marker is still established so scripts can tell
-/// they are running under a meiksh-managed test harness. This knob is read from the
+/// `REEF_VERSION` marker is still established so scripts can tell
+/// they are running under a reef-managed test harness. This knob is read from the
 /// shell variable table and therefore honors `export` from within the
 /// shell; it is intentionally *not* exposed in public documentation
 /// because it is not part of the user-facing contract.
-const STARTUP_SKIP_ENV_NAME: &[u8] = b"MEIKSH_SKIP_STARTUP_FILES";
+const STARTUP_SKIP_ENV_NAME: &[u8] = b"REEF_SKIP_STARTUP_FILES";
 const STARTUP_SKIP_ENV_VALUE: &[u8] = b"1";
 
 pub(super) fn load_startup_files(shell: &mut Shell) -> Result<(), ShellError> {
-    // Spec § 5: the `MEIKSH_VERSION` marker is established *before*
+    // Spec § 5: the `REEF_VERSION` marker is established *before*
     // any file is sourced and *before* the identity guard is
     // evaluated, so that privileged shells which skip all sourcing
     // still announce their identity to child processes (e.g. a
-    // `printenv` run from a locked-down setuid meiksh).
-    let _ = shell.set_var(MEIKSH_MARKER_NAME, MEIKSH_MARKER_VALUE);
-    shell.mark_exported(MEIKSH_MARKER_NAME);
+    // `printenv` run from a locked-down setuid reef).
+    let _ = shell.set_var(REEF_MARKER_NAME, REEF_MARKER_VALUE);
+    shell.mark_exported(REEF_MARKER_NAME);
 
     // Seed `PS1` with the POSIX-spec default before sourcing any
     // startup file, so that scripts like `/etc/profile` whose outer
@@ -56,7 +56,7 @@ pub(super) fn load_startup_files(shell: &mut Shell) -> Result<(), ShellError> {
     // `docs/features/ps1-prompt-extensions.md` §3.2. The seed is
     // intentionally **not exported** — bash does not export `PS1`
     // either, and the module's `is_exported` assertions for
-    // `MEIKSH_VERSION` depend on that invariant. Users who already
+    // `REEF_VERSION` depend on that invariant. Users who already
     // set `PS1` (e.g. via inherited environment) keep their value.
     if shell.get_var(b"PS1").is_none() {
         let default: &[u8] = if sys::process::effective_uid_is_root() {
@@ -72,11 +72,11 @@ pub(super) fn load_startup_files(shell: &mut Shell) -> Result<(), ShellError> {
         return Ok(());
     }
 
-    // Spec § 7 internal test hook: honoring `MEIKSH_SKIP_STARTUP_FILES=1`
-    // lets the PTY harness spawn a `meiksh -i` process without the
+    // Spec § 7 internal test hook: honoring `REEF_SKIP_STARTUP_FILES=1`
+    // lets the PTY harness spawn a `reef -i` process without the
     // developer's `/etc/profile`, `~/.profile`, or `$ENV` perturbing the
     // tests. The marker (set above) is still exported, matching what a
-    // real interactive meiksh would expose to any child process.
+    // real interactive reef would expose to any child process.
     if shell.get_var(STARTUP_SKIP_ENV_NAME) == Some(STARTUP_SKIP_ENV_VALUE) {
         return Ok(());
     }
@@ -136,7 +136,7 @@ mod tests {
     use crate::trace_entries;
 
     #[test]
-    fn sets_meiksh_version_marker_before_sourcing() {
+    fn sets_reef_version_marker_before_sourcing() {
         run_trace(
             trace_entries![
                 access(str("/etc/profile"), int(0)) -> err(sys::constants::ENOENT),
@@ -145,11 +145,11 @@ mod tests {
                 let mut shell = test_shell();
                 load_startup_files(&mut shell).expect("startup");
                 let expected = env!("CARGO_PKG_VERSION").as_bytes();
-                assert_eq!(shell.get_var(b"MEIKSH_VERSION"), Some(expected));
-                assert!(shell.is_exported(b"MEIKSH_VERSION"));
+                assert_eq!(shell.get_var(b"REEF_VERSION"), Some(expected));
+                assert!(shell.is_exported(b"REEF_VERSION"));
                 // A non-empty SemVer string — mirrors BASH_VERSION /
                 // ZSH_VERSION / KSH_VERSION semantics. Scripts that
-                // merely test presence (`[ -n "${MEIKSH_VERSION:-}" ]`)
+                // merely test presence (`[ -n "${REEF_VERSION:-}" ]`)
                 // are forward-compatible; the specific value is the
                 // crate's Cargo version and will change across
                 // releases.
@@ -370,13 +370,13 @@ mod tests {
                 .insert(b"ENV".to_vec(), b"/tmp/env.sh".to_vec());
             shell
                 .env_mut()
-                .insert(b"MEIKSH_SKIP_STARTUP_FILES".to_vec(), b"1".to_vec());
+                .insert(b"REEF_SKIP_STARTUP_FILES".to_vec(), b"1".to_vec());
             load_startup_files(&mut shell).expect("startup");
             assert_eq!(
-                shell.get_var(b"MEIKSH_VERSION"),
+                shell.get_var(b"REEF_VERSION"),
                 Some(env!("CARGO_PKG_VERSION").as_bytes())
             );
-            assert!(shell.is_exported(b"MEIKSH_VERSION"));
+            assert!(shell.is_exported(b"REEF_VERSION"));
             assert_eq!(shell.get_var(b"FROM_ENV_FILE"), None);
             assert_eq!(shell.get_var(b"FROM_HOME_PROFILE"), None);
         });
@@ -387,7 +387,7 @@ mod tests {
         // A value other than b"1" (e.g. "yes", "true", empty) must
         // not activate the skip path. This guards against accidental
         // semantic drift — the knob is a presence-plus-value signal,
-        // distinct from the version-string-valued `MEIKSH_VERSION`
+        // distinct from the version-string-valued `REEF_VERSION`
         // marker itself.
         run_trace(
             trace_entries![
@@ -397,7 +397,7 @@ mod tests {
                 let mut shell = test_shell();
                 shell
                     .env_mut()
-                    .insert(b"MEIKSH_SKIP_STARTUP_FILES".to_vec(), b"yes".to_vec());
+                    .insert(b"REEF_SKIP_STARTUP_FILES".to_vec(), b"yes".to_vec());
                 load_startup_files(&mut shell).expect("startup");
             },
         );
@@ -417,10 +417,10 @@ mod tests {
                 load_startup_files(&mut shell).expect("guarded startup");
             });
             assert_eq!(
-                shell.get_var(b"MEIKSH_VERSION"),
+                shell.get_var(b"REEF_VERSION"),
                 Some(env!("CARGO_PKG_VERSION").as_bytes())
             );
-            assert!(shell.is_exported(b"MEIKSH_VERSION"));
+            assert!(shell.is_exported(b"REEF_VERSION"));
             assert_eq!(shell.get_var(b"FROM_ENV_FILE"), None);
             assert_eq!(shell.get_var(b"FROM_HOME_PROFILE"), None);
             // Even under the setuid guard, `PS1` is still seeded: a
@@ -498,7 +498,7 @@ mod tests {
 
     #[test]
     fn seeds_ps1_even_when_startup_files_are_skipped() {
-        // The MEIKSH_SKIP_STARTUP_FILES early-return happens *after*
+        // The REEF_SKIP_STARTUP_FILES early-return happens *after*
         // the `PS1` seed: a shell that skips startup sourcing still
         // needs a sensible prompt, and the seed is free of any
         // side effects that would conflict with the skip contract.
@@ -506,7 +506,7 @@ mod tests {
             let mut shell = test_shell();
             shell
                 .env_mut()
-                .insert(b"MEIKSH_SKIP_STARTUP_FILES".to_vec(), b"1".to_vec());
+                .insert(b"REEF_SKIP_STARTUP_FILES".to_vec(), b"1".to_vec());
             load_startup_files(&mut shell).expect("startup");
             assert_eq!(shell.get_var(b"PS1"), Some(b"$ ".as_ref()));
             assert!(!shell.is_exported(b"PS1"));
@@ -600,7 +600,7 @@ mod tests {
                 close(fd(10)) -> 0,
                 write(
                     fd(sys::constants::STDERR_FILENO),
-                    bytes(b"meiksh: line 2: unterminated single quote\n"),
+                    bytes(b"reef: line 2: unterminated single quote\n"),
                 ) -> auto,
             ],
             || {

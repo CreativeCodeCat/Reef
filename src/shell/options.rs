@@ -17,7 +17,7 @@ use crate::bstr::ByteWriter;
 /// independent `bash_*` options rather than riding on this selector.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum PromptsMode {
-    /// Strict POSIX. This is the meiksh default: a fresh interactive or
+    /// Strict POSIX. This is the reef default: a fresh interactive or
     /// non-interactive shell starts in this mode.
     #[default]
     Posix,
@@ -60,7 +60,7 @@ pub(crate) struct ShellOptions {
 }
 
 impl Default for ShellOptions {
-    /// Meiksh defaults match bash: `emacs` editing mode is **on**, all
+    /// Reef defaults match bash: `emacs` editing mode is **on**, all
     /// other toggleable options are off, and the prompts-mode slot sits
     /// in the strict-POSIX position. A fresh interactive shell
     /// therefore enters its REPL with emacs-style line editing without

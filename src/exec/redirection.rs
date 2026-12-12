@@ -433,10 +433,10 @@ mod tests {
     fn heredoc_expansion_error_paths() {
         run_trace(
             trace_entries![
-                write(fd(sys::constants::STDERR_FILENO), bytes(b"meiksh: missing here-document body\n")) -> auto,
-                write(fd(sys::constants::STDERR_FILENO), bytes(b"meiksh: redirection target must be a file descriptor or '-'\n")) -> auto,
-                write(fd(sys::constants::STDERR_FILENO), bytes(b"meiksh: missing here-document body\n")) -> auto,
-                write(fd(sys::constants::STDERR_FILENO), bytes(b"meiksh: redirection target must be a file descriptor or '-'\n")) -> auto,
+                write(fd(sys::constants::STDERR_FILENO), bytes(b"reef: missing here-document body\n")) -> auto,
+                write(fd(sys::constants::STDERR_FILENO), bytes(b"reef: redirection target must be a file descriptor or '-'\n")) -> auto,
+                write(fd(sys::constants::STDERR_FILENO), bytes(b"reef: missing here-document body\n")) -> auto,
+                write(fd(sys::constants::STDERR_FILENO), bytes(b"reef: redirection target must be a file descriptor or '-'\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();

@@ -81,9 +81,9 @@ pub(crate) struct PromptEnv {
     pub(crate) history_number: usize,
     /// Per-session counter of accepted input lines (for `\#`).
     pub(crate) session_counter: u64,
-    /// Meiksh version string in the form `MAJOR.MINOR` (for `\v`).
+    /// Reef version string in the form `MAJOR.MINOR` (for `\v`).
     pub(crate) version_short: Vec<u8>,
-    /// Meiksh version string in the form `MAJOR.MINOR.PATCH`
+    /// Reef version string in the form `MAJOR.MINOR.PATCH`
     /// (for `\V`).
     pub(crate) version_long: Vec<u8>,
 }
@@ -408,7 +408,7 @@ mod tests {
             home: Some(b"/home/alice".to_vec()),
             tty_basename: Some(b"pts/3".to_vec()),
             euid_is_root: false,
-            shell_name: b"meiksh".to_vec(),
+            shell_name: b"reef".to_vec(),
             jobs_count: 2,
             history_number: 42,
             session_counter: 7,
@@ -624,15 +624,15 @@ mod tests {
     #[test]
     fn version_escapes() {
         let p = decode_default(b"\\s-\\v | \\V");
-        assert_eq!(p.bytes, b"meiksh-0.1 | 0.1.1");
+        assert_eq!(p.bytes, b"reef-0.1 | 0.1.1");
     }
 
     #[test]
     fn shell_name_is_basename_of_argv0() {
         let mut env = base_env();
-        env.shell_name = b"/usr/local/bin/meiksh".to_vec();
+        env.shell_name = b"/usr/local/bin/reef".to_vec();
         let p = decode(b"\\s", &env, &fixed_tm());
-        assert_eq!(p.bytes, b"meiksh");
+        assert_eq!(p.bytes, b"reef");
     }
 
     #[test]

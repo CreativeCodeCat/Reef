@@ -402,7 +402,7 @@ mod tests {
         run_trace(
             trace_entries![write(
                 fd(crate::sys::constants::STDERR_FILENO),
-                bytes(b"meiksh: jobs: invalid option: -z\n"),
+                bytes(b"reef: jobs: invalid option: -z\n"),
             ) -> auto,],
             || {
                 let mut shell = test_shell();
@@ -485,7 +485,7 @@ mod tests {
         run_trace(
             trace_entries![write(
                 fd(crate::sys::constants::STDERR_FILENO),
-                bytes(b"meiksh: fg: no job control\n"),
+                bytes(b"reef: fg: no job control\n"),
             ) -> auto,],
             || {
                 let mut shell = test_shell();
@@ -500,7 +500,7 @@ mod tests {
         run_trace(
             trace_entries![write(
                 fd(crate::sys::constants::STDERR_FILENO),
-                bytes(b"meiksh: bg: no job control\n"),
+                bytes(b"reef: bg: no job control\n"),
             ) -> auto,],
             || {
                 let mut shell = test_shell();
@@ -515,7 +515,7 @@ mod tests {
         run_trace(
             trace_entries![write(
                 fd(crate::sys::constants::STDERR_FILENO),
-                bytes(b"meiksh: fg: no current job\n"),
+                bytes(b"reef: fg: no current job\n"),
             ) -> auto,],
             || {
                 let mut shell = test_shell();
@@ -530,7 +530,7 @@ mod tests {
         run_trace(
             trace_entries![write(
                 fd(crate::sys::constants::STDERR_FILENO),
-                bytes(b"meiksh: bg: no current job\n"),
+                bytes(b"reef: bg: no current job\n"),
             ) -> auto,],
             || {
                 let mut shell = test_shell();
@@ -545,7 +545,7 @@ mod tests {
         run_trace(
             trace_entries![write(
                 fd(crate::sys::constants::STDERR_FILENO),
-                bytes(b"meiksh: wait: invalid job id: %nosuch\n"),
+                bytes(b"reef: wait: invalid job id: %nosuch\n"),
             ) -> auto,],
             || {
                 let mut shell = test_shell();
@@ -561,7 +561,7 @@ mod tests {
         run_trace(
             trace_entries![write(
                 fd(crate::sys::constants::STDERR_FILENO),
-                bytes(b"meiksh: wait: invalid process id: abc\n"),
+                bytes(b"reef: wait: invalid process id: abc\n"),
             ) -> auto,],
             || {
                 let mut shell = test_shell();
@@ -1126,7 +1126,7 @@ mod tests {
             trace_entries![
                 write(
                     fd(crate::sys::constants::STDERR_FILENO),
-                    bytes(b"meiksh: jobs: invalid job id: %nosuch\n"),
+                    bytes(b"reef: jobs: invalid job id: %nosuch\n"),
                 ) -> auto,
             ],
             || {

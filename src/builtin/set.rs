@@ -114,8 +114,8 @@ mod tests {
     fn shift_rejects_invalid_arguments() {
         run_trace(
             trace_entries![
-                write(fd(2), bytes(b"meiksh: shift: 5: shift count out of range\n")) -> auto,
-                write(fd(2), bytes(b"meiksh: shift: numeric argument required\n")) -> auto,
+                write(fd(2), bytes(b"reef: shift: 5: shift count out of range\n")) -> auto,
+                write(fd(2), bytes(b"reef: shift: numeric argument required\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();
@@ -156,7 +156,7 @@ mod tests {
     fn set_dash_o_invalid_name() {
         run_trace(
             trace_entries![
-                write(fd(2), bytes(b"meiksh: set: invalid option: bogus\n")) -> auto,
+                write(fd(2), bytes(b"reef: set: invalid option: bogus\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();
@@ -185,7 +185,7 @@ mod tests {
     fn shift_count_exceeds_positional_len() {
         run_trace(
             trace_entries![
-                write(fd(2), bytes(b"meiksh: shift: 5: shift count out of range\n")) -> auto,
+                write(fd(2), bytes(b"reef: shift: 5: shift count out of range\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();

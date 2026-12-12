@@ -285,7 +285,7 @@ mod tests {
     fn build_process_from_expanded_covers_empty_and_assignment_env() {
         run_trace(
             trace_entries![
-                write(fd(sys::constants::STDERR_FILENO), bytes(b"meiksh: empty command\n")) -> auto,
+                write(fd(sys::constants::STDERR_FILENO), bytes(b"reef: empty command\n")) -> auto,
                 stat(str("./echo"), _) -> err(sys::constants::ENOENT),
             ],
             || {

@@ -85,7 +85,7 @@ pub(crate) struct ProcSubLease {
 /// Errors are returned as a `Vec<u8>` diagnostic body that
 /// [`Context::process_substitute`](crate::expand::core::Context::process_substitute)
 /// wraps into an `ExpandError`. The body intentionally omits the
-/// `meiksh:` prefix and trailing newline; those are added by the
+/// `reef:` prefix and trailing newline; those are added by the
 /// expansion error reporter.
 pub(crate) fn process_substitute(
     shell: &mut Shell,
@@ -243,7 +243,7 @@ fn run_subshell(shell: &mut Shell, program: &Rc<Program>) -> ! {
 }
 
 /// Build the FIFO path
-/// `${TMPDIR:-/tmp}/meiksh-procsub.<pid>.<seq>` and increment the
+/// `${TMPDIR:-/tmp}/reef-procsub.<pid>.<seq>` and increment the
 /// per-shell seq counter so the next call gets a fresh basename.
 fn generate_fifo_path(shell: &mut Shell) -> Vec<u8> {
     let tmpdir: Vec<u8> = shell
@@ -253,7 +253,7 @@ fn generate_fifo_path(shell: &mut Shell) -> Vec<u8> {
         .unwrap_or_else(|| b"/tmp".to_vec());
     let seq = shell.proc_sub_seq;
     shell.proc_sub_seq = shell.proc_sub_seq.wrapping_add(1);
-    let mut buf = ByteWriter::new().bytes(&tmpdir).bytes(b"/meiksh-procsub.");
+    let mut buf = ByteWriter::new().bytes(&tmpdir).bytes(b"/reef-procsub.");
     buf = buf.i64_val(shell.pid as i64);
     buf = buf.bytes(b".").i64_val(seq as i64);
     buf.finish()
@@ -336,8 +336,8 @@ fn format_dev_fd_path(fd: i32) -> Vec<u8> {
         .finish()
 }
 
-/// Format a `meiksh: process substitution: <syscall>: <strerror>`
-/// diagnostic body per spec § 9.2. The leading `meiksh:` and
+/// Format a `reef: process substitution: <syscall>: <strerror>`
+/// diagnostic body per spec § 9.2. The leading `reef:` and
 /// trailing newline are added by the expansion error reporter.
 fn diagnose(syscall: &[u8], e: &sys::error::SysError) -> Vec<u8> {
     ByteWriter::new()
@@ -402,13 +402,13 @@ mod tests {
         // The unlink only removes the directory entry.
         run_trace(
             trace_entries![
-                unlink(str(b"/tmp/meiksh-procsub.99.1")) -> 0,
+                unlink(str(b"/tmp/reef-procsub.99.1")) -> 0,
                 waitpid(int(1234), _, _) -> status(0),
             ],
             || {
                 cleanup_lease(ProcSubLease {
                     backing: ProcSubBacking::Fifo {
-                        path: b"/tmp/meiksh-procsub.99.1".to_vec(),
+                        path: b"/tmp/reef-procsub.99.1".to_vec(),
                     },
                     child_pid: 1234,
                 });
@@ -425,7 +425,7 @@ mod tests {
         // subshell as terminated by signal 15.
         run_trace(
             trace_entries![
-                unlink(str(b"/tmp/meiksh-procsub.99.1")) -> 0,
+                unlink(str(b"/tmp/reef-procsub.99.1")) -> 0,
                 waitpid(int(1234), _, _) -> 0,
                 kill(int(1234), int(sys::constants::SIGTERM)) -> 0,
                 waitpid(int(1234), _, _) -> signaled_sig(sys::constants::SIGTERM),
@@ -433,7 +433,7 @@ mod tests {
             || {
                 cleanup_lease(ProcSubLease {
                     backing: ProcSubBacking::Fifo {
-                        path: b"/tmp/meiksh-procsub.99.1".to_vec(),
+                        path: b"/tmp/reef-procsub.99.1".to_vec(),
                     },
                     child_pid: 1234,
                 });
@@ -505,7 +505,7 @@ mod tests {
         // then DevFd (close + blocking reap).
         run_trace(
             trace_entries![
-                unlink(str(b"/tmp/meiksh-procsub.7.1")) -> 0,
+                unlink(str(b"/tmp/reef-procsub.7.1")) -> 0,
                 waitpid(int(1100), _, _) -> status(0),
                 close(fd(20)) -> 0,
                 waitpid(1101, _) -> status(0),
@@ -518,7 +518,7 @@ mod tests {
                 });
                 shell.proc_sub_leases.push(ProcSubLease {
                     backing: ProcSubBacking::Fifo {
-                        path: b"/tmp/meiksh-procsub.7.1".to_vec(),
+                        path: b"/tmp/reef-procsub.7.1".to_vec(),
                     },
                     child_pid: 1100,
                 });
@@ -537,10 +537,10 @@ mod tests {
             shell.pid = 4242;
             shell.proc_sub_seq = 1;
             let path = generate_fifo_path(&mut shell);
-            assert_eq!(path, b"/tmp/meiksh-procsub.4242.1");
+            assert_eq!(path, b"/tmp/reef-procsub.4242.1");
             // The seq counter advances on each call.
             let path2 = generate_fifo_path(&mut shell);
-            assert_eq!(path2, b"/tmp/meiksh-procsub.4242.2");
+            assert_eq!(path2, b"/tmp/reef-procsub.4242.2");
         });
     }
 
@@ -552,7 +552,7 @@ mod tests {
             shell.pid = 13;
             shell.proc_sub_seq = 5;
             let path = generate_fifo_path(&mut shell);
-            assert_eq!(path, b"/var/tmp/meiksh-procsub.13.5");
+            assert_eq!(path, b"/var/tmp/reef-procsub.13.5");
         });
     }
 
@@ -650,9 +650,9 @@ mod tests {
     fn process_substitute_fifo_fork_failure_unlinks_and_diagnoses() {
         run_trace(
             trace_entries![
-                mkfifo(str(b"/tmp/meiksh-procsub.99.1"), int(sys::constants::S_IRUSR_BITS as i64)) -> 0,
+                mkfifo(str(b"/tmp/reef-procsub.99.1"), int(sys::constants::S_IRUSR_BITS as i64)) -> 0,
                 fork() -> err(sys::constants::ENOMEM),
-                unlink(str(b"/tmp/meiksh-procsub.99.1")) -> 0,
+                unlink(str(b"/tmp/reef-procsub.99.1")) -> 0,
             ],
             || {
                 let mut shell = crate::shell::test_support::test_shell();
@@ -764,9 +764,9 @@ mod tests {
         // O_WRONLY (read form), dups to stdout, closes the original.
         run_trace(
             trace_entries![
-                mkfifo(str(b"/tmp/meiksh-procsub.99.1"), int(sys::constants::S_IRUSR_BITS as i64)) -> 0,
+                mkfifo(str(b"/tmp/reef-procsub.99.1"), int(sys::constants::S_IRUSR_BITS as i64)) -> 0,
                 fork() -> pid(2200), child: [
-                    open(str(b"/tmp/meiksh-procsub.99.1"), int(sys::constants::O_WRONLY as i64), int(0)) -> fd(15),
+                    open(str(b"/tmp/reef-procsub.99.1"), int(sys::constants::O_WRONLY as i64), int(0)) -> fd(15),
                     dup2(fd(15), fd(sys::constants::STDOUT_FILENO)) -> 0,
                     close(fd(15)) -> 0,
                 ],
@@ -779,11 +779,11 @@ mod tests {
                 let program = Rc::new(Program::default());
                 let path = process_substitute(&mut shell, &program, ProcSubDirection::Read)
                     .expect("setup");
-                assert_eq!(path, b"/tmp/meiksh-procsub.99.1");
+                assert_eq!(path, b"/tmp/reef-procsub.99.1");
                 assert_eq!(shell.proc_sub_leases.len(), 1);
                 assert!(matches!(
                     &shell.proc_sub_leases[0].backing,
-                    ProcSubBacking::Fifo { path } if path == b"/tmp/meiksh-procsub.99.1"
+                    ProcSubBacking::Fifo { path } if path == b"/tmp/reef-procsub.99.1"
                 ));
             },
         );
@@ -796,9 +796,9 @@ mod tests {
         // and dups to stdin.
         run_trace(
             trace_entries![
-                mkfifo(str(b"/tmp/meiksh-procsub.99.1"), int(sys::constants::S_IRUSR_BITS as i64)) -> 0,
+                mkfifo(str(b"/tmp/reef-procsub.99.1"), int(sys::constants::S_IRUSR_BITS as i64)) -> 0,
                 fork() -> pid(2300), child: [
-                    open(str(b"/tmp/meiksh-procsub.99.1"), int(sys::constants::O_RDONLY as i64), int(0)) -> fd(16),
+                    open(str(b"/tmp/reef-procsub.99.1"), int(sys::constants::O_RDONLY as i64), int(0)) -> fd(16),
                     dup2(fd(16), fd(sys::constants::STDIN_FILENO)) -> 0,
                     close(fd(16)) -> 0,
                 ],
@@ -811,7 +811,7 @@ mod tests {
                 let program = Rc::new(Program::default());
                 let path = process_substitute(&mut shell, &program, ProcSubDirection::Write)
                     .expect("setup");
-                assert_eq!(path, b"/tmp/meiksh-procsub.99.1");
+                assert_eq!(path, b"/tmp/reef-procsub.99.1");
             },
         );
     }
@@ -827,9 +827,9 @@ mod tests {
         // catches the resulting `ChildExitPanic`.
         run_trace(
             trace_entries![
-                mkfifo(str(b"/tmp/meiksh-procsub.99.1"), int(sys::constants::S_IRUSR_BITS as i64)) -> 0,
+                mkfifo(str(b"/tmp/reef-procsub.99.1"), int(sys::constants::S_IRUSR_BITS as i64)) -> 0,
                 fork() -> pid(2500), child: [
-                    open(str(b"/tmp/meiksh-procsub.99.1"), int(sys::constants::O_WRONLY as i64), int(0)) -> err(sys::constants::EACCES),
+                    open(str(b"/tmp/reef-procsub.99.1"), int(sys::constants::O_WRONLY as i64), int(0)) -> err(sys::constants::EACCES),
                 ],
             ],
             || {
@@ -840,7 +840,7 @@ mod tests {
                 let program = Rc::new(Program::default());
                 let path = process_substitute(&mut shell, &program, ProcSubDirection::Read)
                     .expect("parent path returns ok even if child can't open");
-                assert_eq!(path, b"/tmp/meiksh-procsub.99.1");
+                assert_eq!(path, b"/tmp/reef-procsub.99.1");
             },
         );
     }
@@ -849,7 +849,7 @@ mod tests {
     fn process_substitute_fifo_mkfifo_failure_diagnoses() {
         run_trace(
             trace_entries![
-                mkfifo(str(b"/tmp/meiksh-procsub.99.1"), int(sys::constants::S_IRUSR_BITS as i64)) -> err(sys::constants::EACCES),
+                mkfifo(str(b"/tmp/reef-procsub.99.1"), int(sys::constants::S_IRUSR_BITS as i64)) -> err(sys::constants::EACCES),
             ],
             || {
                 let mut shell = crate::shell::test_support::test_shell();
@@ -893,7 +893,7 @@ mod tests {
             let _ = shell.set_var(b"TMPDIR", b"");
             shell.pid = 7;
             let path = generate_fifo_path(&mut shell);
-            assert_eq!(path, b"/tmp/meiksh-procsub.7.1");
+            assert_eq!(path, b"/tmp/reef-procsub.7.1");
         });
     }
 }

@@ -1,10 +1,10 @@
 //! Integration tests for `<(list)` / `>(list)` per
 //! `docs/features/process-substitution.md`. Each test runs the
-//! compiled `meiksh` binary as a black box; the option must be
+//! compiled `reef` binary as a black box; the option must be
 //! enabled via `set -o bash_procsub` in the script body because the
 //! shell starts in strict-POSIX mode.
 
-use super::common::{TempDir, meiksh};
+use super::common::{TempDir, reef};
 use std::fs;
 use std::process::{Command, Stdio};
 
@@ -13,10 +13,10 @@ use std::process::{Command, Stdio};
 /// having to prepend `set -o bash_procsub;` itself.
 fn run_with_procsub(script: &str) -> std::process::Output {
     let combined = format!("set -o bash_procsub\n{script}\n");
-    Command::new(meiksh())
+    Command::new(reef())
         .args(["-c", &combined])
         .output()
-        .expect("run meiksh")
+        .expect("run reef")
 }
 
 // =====================================================================
@@ -43,7 +43,7 @@ fn procsub_read_form_pipes_subshell_stdout_into_consumer() {
 /// causes the subshell to receive the bytes.
 #[test]
 fn procsub_write_form_pipes_consumer_writes_into_subshell_stdin() {
-    let dir = TempDir::new("meiksh-procsub-write");
+    let dir = TempDir::new("reef-procsub-write");
     let outfile = dir.join("out");
     let outfile_str = outfile.to_str().expect("path utf8").to_string();
     // `tee >(cat > outfile)` forwards stdin to both `tee`'s stdout
@@ -111,7 +111,7 @@ fn procsub_in_command_name_position_attempts_resolution() {
 /// implementation-defined path forms — `/dev/fd/N` when the runtime
 /// probe finds `/dev/fd` is a live fd-mirroring filesystem (Linux,
 /// macOS, OpenBSD, FreeBSD with `fdescfs` mounted at `/dev/fd`), or
-/// the FIFO path `${TMPDIR:-/tmp}/meiksh-procsub.<pid>.<seq>`
+/// the FIFO path `${TMPDIR:-/tmp}/reef-procsub.<pid>.<seq>`
 /// otherwise (FreeBSD without `fdescfs`). Per § 6.4, conforming
 /// scripts shall not depend on the form; this test accepts either.
 #[test]
@@ -119,7 +119,7 @@ fn procsub_word_renders_as_path() {
     let out = run_with_procsub("printf '%s\\n' <(printf hi)");
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(
-        stdout.starts_with("/dev/fd/") || stdout.contains("/meiksh-procsub."),
+        stdout.starts_with("/dev/fd/") || stdout.contains("/reef-procsub."),
         "expected `/dev/fd/N` or FIFO path, got {stdout:?}",
     );
 }
@@ -161,10 +161,10 @@ fn procsub_does_not_assign_last_pid_to_dollar_bang() {
 /// a diagnostic that names the option so users know the fix.
 #[test]
 fn procsub_off_emits_diagnostic_pointing_at_option() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "cat <(printf hi)"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(
         !out.status.success(),
         "expected non-zero exit when bash_procsub is off",
@@ -231,13 +231,13 @@ fn procsub_inside_function_body_works() {
 /// 200 invocations to give plenty of headroom).
 #[test]
 fn procsub_fds_are_released_between_consumers() {
-    let mut child = Command::new(meiksh())
+    let mut child = Command::new(reef())
         .args(["-c", ""])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("spawn meiksh");
+        .expect("spawn reef");
     child.kill().ok();
     let _ = child.wait();
 
@@ -251,10 +251,10 @@ fn procsub_fds_are_released_between_consumers() {
                     i=$((i + 1))\n\
                   done\n\
                   printf done";
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", script])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(
         out.status.success(),
         "fd-leak smoke test failed, stderr={:?}",
@@ -266,7 +266,7 @@ fn procsub_fds_are_released_between_consumers() {
 // =====================================================================
 // § 14.2 — bullet "syntax error when bash_procsub is off" already
 // covered above. Bullet "Cleanup: assertion that no
-// `meiksh-procsub.*` FIFOs remain in $TMPDIR" — the v1
+// `reef-procsub.*` FIFOs remain in $TMPDIR" — the v1
 // implementation always uses `/dev/fd/N` and does not create FIFOs,
 // so there is nothing to assert. When the FIFO fallback lands
 // (Appendix B) this test becomes meaningful.
@@ -283,10 +283,10 @@ fn procsub_fds_are_released_between_consumers() {
 /// trips on it.
 #[test]
 fn procsub_option_must_be_set_before_the_parse_that_uses_it() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "set -o bash_procsub; cat <(printf hi)"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(
         !out.status.success(),
         "expected the same-line `set -o; cat <(...)` to be rejected at parse time",
@@ -343,7 +343,7 @@ fn procsub_concatenates_with_surrounding_literals() {
         "expected the suffix to concatenate after the path, got {stdout:?}",
     );
     assert!(
-        stdout.contains("/dev/fd/") || stdout.contains("/meiksh-procsub."),
+        stdout.contains("/dev/fd/") || stdout.contains("/reef-procsub."),
         "expected an implementation-defined path between literals, got {stdout:?}",
     );
 }
@@ -355,10 +355,10 @@ fn procsub_option_can_be_toggled_off_again() {
     let script = "set -o bash_procsub\n\
                   cat <(printf one)\n\
                   set +o bash_procsub";
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", script])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(
         out.status.success(),
         "stderr={:?}",

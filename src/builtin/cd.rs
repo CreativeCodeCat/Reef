@@ -263,7 +263,7 @@ mod tests {
         run_trace(
             trace_entries![write(
                 fd(crate::sys::constants::STDERR_FILENO),
-                bytes(b"meiksh: cd: HOME not set\n"),
+                bytes(b"reef: cd: HOME not set\n"),
             ) -> auto,],
             || {
                 let mut shell = test_shell();

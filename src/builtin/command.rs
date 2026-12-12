@@ -1331,7 +1331,7 @@ mod tests {
             trace_entries![
                 write(
                     fd(crate::sys::constants::STDERR_FILENO),
-                    bytes(b"meiksh: shift: numeric argument required\n"),
+                    bytes(b"reef: shift: numeric argument required\n"),
                 ) -> auto,
             ],
             || {

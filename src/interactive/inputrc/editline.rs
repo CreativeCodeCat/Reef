@@ -8,7 +8,7 @@
 //! bind "\e[1;5C" em-next-word
 //! ```
 //!
-//! Meiksh otherwise follows readline/bash, where `bind` takes a
+//! Reef otherwise follows readline/bash, where `bind` takes a
 //! single inputrc-format string (`bind '"\eOA": history-search-
 //! backward'`). This module translates between the two dialects so
 //! FreeBSD `~/.shrc` and similar dotfiles stop producing diagnostics
@@ -124,7 +124,7 @@ pub(crate) fn decode_editline_keyseq(bytes: &[u8]) -> Result<Vec<u8>, Vec<u8>> {
     Ok(out)
 }
 
-/// Map an editline / tcsh function name to meiksh's equivalent
+/// Map an editline / tcsh function name to reef's equivalent
 /// [`EmacsFn`], or classify the miss. Readline canonical names are
 /// also accepted so mixed-dialect input (`bind ^[[A previous-history`)
 /// Just Works.
@@ -185,9 +185,9 @@ const MAPPING_TABLE: &[(&[u8], EmacsFn)] = &[
 
 /// Editline function names we know about but deliberately don't
 /// implement (non-goals in `docs/features/emacs-editing-mode.md`
-/// § 15 or simply not-applicable in meiksh's signal handling model).
+/// § 15 or simply not-applicable in reef's signal handling model).
 const UNSUPPORTED_NAMES: &[&[u8]] = &[
-    // Mode switches (meiksh enforces mode-at-start-of-line, § 15.7).
+    // Mode switches (reef enforces mode-at-start-of-line, § 15.7).
     b"vi-cmd-mode",
     b"vi-insert",
     // Mark / region (non-goal § 15.3).
@@ -214,7 +214,7 @@ const UNSUPPORTED_NAMES: &[&[u8]] = &[
 ];
 
 /// Editline's tty-signal passthroughs (`ed-tty-sigint`,
-/// `ed-tty-dsusp`, etc.) are handled by meiksh via ordinary signal
+/// `ed-tty-dsusp`, etc.) are handled by reef via ordinary signal
 /// dispatch rather than bindable functions, so every name in the
 /// `ed-tty-*` family classifies as Unsupported.
 fn is_ed_tty_family(name: &[u8]) -> bool {

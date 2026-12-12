@@ -1,13 +1,13 @@
 #!/bin/sh
 set -eu
 
-meiksh_bin="${1:-target/debug/meiksh}"
+reef_bin="${1:-target/debug/reef}"
 
 printf 'startup:-c-:\n'
-time "$meiksh_bin" -c :
+time "$reef_bin" -c :
 
 printf '\nstartup:-n:\n'
-printf 'echo ok\n' | time "$meiksh_bin" -n >/dev/null
+printf 'echo ok\n' | time "$reef_bin" -n >/dev/null
 
 printf '\npipeline:\n'
-time "$meiksh_bin" -c 'printf hi | wc -c' >/dev/null
+time "$reef_bin" -c 'printf hi | wc -c' >/dev/null

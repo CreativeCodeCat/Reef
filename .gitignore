@@ -1,5 +1,5 @@
 /target
-.meiksh_history
+.reef_history
 docs/posix/
 /*.profraw
 tests/matrix/expect_pty

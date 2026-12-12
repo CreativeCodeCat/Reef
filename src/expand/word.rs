@@ -433,10 +433,7 @@ mod tests {
     fn lookup_param_covers_name_and_positional() {
         let ctx = FakeContext::new();
         assert_eq!(lookup_param(&ctx, b"?").as_deref(), Some(b"0".as_ref()));
-        assert_eq!(
-            lookup_param(&ctx, b"0").as_deref(),
-            Some(b"meiksh".as_ref())
-        );
+        assert_eq!(lookup_param(&ctx, b"0").as_deref(), Some(b"reef".as_ref()));
         assert_eq!(
             lookup_param(&ctx, b"X").as_deref(),
             Some(b"fallback".as_ref())

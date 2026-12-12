@@ -45,7 +45,7 @@ pub fn open_pty_pair() -> Option<(RawFd, RawFd)> {
 
 /// Set the window size on a pty fd. `TIOCSWINSZ` propagates to both
 /// ends of the pair, so passing either the primary or the secondary
-/// fd is fine. Used by tests that need to exercise meiksh's
+/// fd is fine. Used by tests that need to exercise reef's
 /// wrap-aware redraw paths, which key off `TIOCGWINSZ` reporting a
 /// non-zero column count.
 pub fn set_winsize(fd: RawFd, rows: u16, cols: u16) -> io::Result<()> {
@@ -109,7 +109,7 @@ pub fn set_nonblocking(fd: RawFd, nonblocking: bool) -> io::Result<()> {
 
 /// Toggle `FD_CLOEXEC` on an open file descriptor. The interactive
 /// PTY harness uses this to keep the master end of `openpty(3)` from
-/// leaking into the spawned `meiksh -i` child across `execvp`. On
+/// leaking into the spawned `reef -i` child across `execvp`. On
 /// OpenBSD a process that ends up holding both ends of the same pty
 /// can land its tty driver in a state where master writes complete
 /// successfully (no `EAGAIN`, no `EPIPE`) yet never wake up the

@@ -4,6 +4,7 @@ use crate::sys;
 
 mod editor;
 pub(crate) mod emacs_editing;
+pub(crate) mod highlight;
 mod history;
 pub(crate) mod inputrc;
 mod mail;
@@ -26,6 +27,7 @@ pub(crate) fn run(shell: &mut Shell) -> Result<i32, ShellError> {
     // after `load_startup_files` — so a profile-set `HISTFILE` /
     // `HISTSIZE` is already in effect.
     history::load_history(shell);
+    shell.highlight_commands = true;
     repl::run_loop(shell)
 }
 

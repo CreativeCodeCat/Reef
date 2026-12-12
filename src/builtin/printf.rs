@@ -1188,7 +1188,7 @@ mod tests {
     fn printf_missing_format_operand() {
         run_trace(
             trace_entries![
-                write(fd(2), bytes(b"meiksh: printf: missing format operand\n")) -> auto,
+                write(fd(2), bytes(b"reef: printf: missing format operand\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();

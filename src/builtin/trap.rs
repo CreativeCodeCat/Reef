@@ -276,7 +276,7 @@ mod tests {
     fn trap_invalid_condition_error() {
         run_trace(
             trace_entries![
-                write(fd(2), bytes(b"meiksh: trap: invalid condition: BOGUS\n")) -> auto
+                write(fd(2), bytes(b"reef: trap: invalid condition: BOGUS\n")) -> auto
             ],
             || {
                 let mut shell = test_shell();
@@ -596,7 +596,7 @@ mod tests {
     fn trap_numeric_reset_invalid_condition() {
         run_trace(
             trace_entries![
-                write(fd(2), bytes(b"meiksh: trap: invalid condition: BOGUS\n")) -> auto
+                write(fd(2), bytes(b"reef: trap: invalid condition: BOGUS\n")) -> auto
             ],
             || {
                 let mut shell = test_shell();
@@ -614,7 +614,7 @@ mod tests {
     fn trap_action_without_condition_errors() {
         run_trace(
             trace_entries![
-                write(fd(2), bytes(b"meiksh: trap: condition argument required\n")) -> auto
+                write(fd(2), bytes(b"reef: trap: condition argument required\n")) -> auto
             ],
             || {
                 let mut shell = test_shell();
@@ -654,7 +654,7 @@ mod tests {
     fn trap_dash_p_invalid_condition_errors() {
         run_trace(
             trace_entries![
-                write(fd(2), bytes(b"meiksh: trap: invalid condition: NOPE\n")) -> auto
+                write(fd(2), bytes(b"reef: trap: invalid condition: NOPE\n")) -> auto
             ],
             || {
                 let mut shell = test_shell();

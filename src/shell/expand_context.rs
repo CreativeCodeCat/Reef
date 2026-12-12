@@ -193,7 +193,7 @@ mod tests {
             );
             assert_eq!(
                 Context::special_param(&shell, b'0').as_deref(),
-                Some(b"meiksh".as_slice())
+                Some(b"reef".as_slice())
             );
             assert_eq!(Context::special_param(&shell, b'9'), None);
             assert_eq!(Context::special_param(&shell, b'x'), None);
@@ -238,10 +238,10 @@ mod tests {
     fn context_trait_methods_work() {
         assert_no_syscalls(|| {
             let mut shell = test_shell();
-            assert_eq!(Context::shell_name(&shell), b"meiksh");
+            assert_eq!(Context::shell_name(&shell), b"reef");
             assert_eq!(
                 Context::positional_param(&shell, 0).as_deref(),
-                Some(b"meiksh".as_slice())
+                Some(b"reef".as_slice())
             );
             Context::set_var(&mut shell, b"CTX_SET", b"7").expect("ctx set");
             assert_eq!(shell.get_var(b"CTX_SET"), Some(b"7".as_slice()));
@@ -277,7 +277,7 @@ mod tests {
         run_trace(
             trace_entries![
                 pipe() -> err(sys::constants::EIO),
-                ..vec![t_stderr("meiksh: Input/output error")],
+                ..vec![t_stderr("reef: Input/output error")],
             ],
             || {
                 let mut shell = test_shell();

@@ -1453,7 +1453,7 @@ fn longest_common_prefix(items: &[Vec<u8>]) -> Option<Vec<u8>> {
 }
 
 fn editor_temp_path() -> Vec<u8> {
-    let mut p = b"/tmp/meiksh-edit-".to_vec();
+    let mut p = b"/tmp/reef-edit-".to_vec();
     let pid = sys::process::current_pid();
     p.extend_from_slice(pid.to_string().as_bytes());
     p
@@ -3002,7 +3002,7 @@ mod tests {
 
     #[test]
     fn gather_candidates_tilde_user_form_without_slash_returns_empty() {
-        // `~root` (no slash) is not resolved by meiksh — only `~` alone
+        // `~root` (no slash) is not resolved by reef — only `~` alone
         // is special-cased. The function short-circuits without probing
         // `/etc/passwd`, returning an empty path candidate list.
         assert_no_syscalls(|| {
@@ -3058,7 +3058,7 @@ mod tests {
 
     #[test]
     fn apply_edit_and_execute_records_tmp_path() {
-        // `EditAndExecuteCommand` opens `/tmp/meiksh-edit-<pid>`, writes
+        // `EditAndExecuteCommand` opens `/tmp/reef-edit-<pid>`, writes
         // the current buffer followed by `\n`, closes the fd, and
         // surfaces the path back to the outer loop via
         // `out.edit_and_execute`. We trace every syscall so the test
@@ -3068,7 +3068,7 @@ mod tests {
         run_trace(
             trace_entries![
                 getpid() -> pid(7777),
-                open(str(b"/tmp/meiksh-edit-7777"), int(crate::sys::constants::O_WRONLY | crate::sys::constants::O_CREAT | crate::sys::constants::O_TRUNC), int(0o600)) -> int(9),
+                open(str(b"/tmp/reef-edit-7777"), int(crate::sys::constants::O_WRONLY | crate::sys::constants::O_CREAT | crate::sys::constants::O_TRUNC), int(0o600)) -> int(9),
                 write(fd(9), bytes(b"hello")) -> auto,
                 write(fd(9), bytes(b"\n")) -> auto,
                 close(fd(9)) -> 0,
@@ -3080,7 +3080,7 @@ mod tests {
                 let out = apply(&mut shell, &mut state, EmacsFn::EditAndExecuteCommand, 0);
                 assert_eq!(
                     out.edit_and_execute.as_deref(),
-                    Some(&b"/tmp/meiksh-edit-7777"[..])
+                    Some(&b"/tmp/reef-edit-7777"[..])
                 );
             },
         );
@@ -3097,7 +3097,7 @@ mod tests {
         run_trace(
             trace_entries![
                 getpid() -> pid(4321),
-                open(str(b"/tmp/meiksh-edit-4321"), int(crate::sys::constants::O_WRONLY | crate::sys::constants::O_CREAT | crate::sys::constants::O_TRUNC), int(0o600))
+                open(str(b"/tmp/reef-edit-4321"), int(crate::sys::constants::O_WRONLY | crate::sys::constants::O_CREAT | crate::sys::constants::O_TRUNC), int(0o600))
                     -> err(crate::sys::constants::EACCES),
             ],
             || {
@@ -3106,7 +3106,7 @@ mod tests {
                 let out = apply(&mut shell, &mut state, EmacsFn::EditAndExecuteCommand, 0);
                 assert_eq!(
                     out.edit_and_execute.as_deref(),
-                    Some(&b"/tmp/meiksh-edit-4321"[..])
+                    Some(&b"/tmp/reef-edit-4321"[..])
                 );
             },
         );

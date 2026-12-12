@@ -1,4 +1,4 @@
-use super::common::{TempDir, meiksh, run_interactive, run_meiksh_with_stdin};
+use super::common::{TempDir, reef, run_interactive, run_reef_with_stdin};
 use super::sys;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -9,23 +9,23 @@ use std::process::Command;
 
 #[test]
 fn export_visible_to_child() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "export FOO=bar; printenv FOO"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "bar");
 }
 
 #[test]
 fn command_builtin_reports_and_executes_posix_like_lookups() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args([
             "-c",
             "printf() { echo bad; }; alias ll='printf alias'; command printf ok; command printf '\\n'; command -v export; command -V export; command -v ll; command -V if",
         ])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     let lines: Vec<_> = stdout.lines().collect();
@@ -39,13 +39,13 @@ fn command_builtin_reports_and_executes_posix_like_lookups() {
 
 #[test]
 fn export_readonly_unset_and_pwd_support_listing_and_options() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args([
             "-c",
             "export VALUE='a b' ONLY; readonly LOCK='x y' FLAG; f() { :; }; export -p; readonly -p; unset -f f; unset -v VALUE; command -V f; printf 'status=%s\\n' \"$?\"; pwd -L; pwd -P",
         ])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     let lines: Vec<_> = stdout.lines().collect();
@@ -61,7 +61,7 @@ fn export_readonly_unset_and_pwd_support_listing_and_options() {
 
 #[test]
 fn read_builtin_assigns_variables_in_current_shell() {
-    let output = run_meiksh_with_stdin(
+    let output = run_reef_with_stdin(
         "read first second; STATUS=$?; printf %s \"$STATUS|$first|$second\"",
         b"alpha beta gamma\n",
     );
@@ -71,7 +71,7 @@ fn read_builtin_assigns_variables_in_current_shell() {
         "0|alpha|beta gamma"
     );
 
-    let eof = run_meiksh_with_stdin(
+    let eof = run_reef_with_stdin(
         "read only; STATUS=$?; printf %s \"$STATUS|$only\"",
         b"tail-without-newline",
     );
@@ -81,17 +81,17 @@ fn read_builtin_assigns_variables_in_current_shell() {
         "1|tail-without-newline"
     );
 
-    let raw = run_meiksh_with_stdin("read -r value; printf %s \"$value\"", b"one\\\\two\n");
+    let raw = run_reef_with_stdin("read -r value; printf %s \"$value\"", b"one\\\\two\n");
     assert!(raw.status.success());
     assert_eq!(String::from_utf8_lossy(&raw.stdout), "one\\\\two");
 }
 
 #[test]
 fn read_without_variable_reads_into_reply() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "read <<EOF\nhello\nEOF\necho $REPLY"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "hello");
 }
@@ -100,13 +100,13 @@ fn read_without_variable_reads_into_reply() {
 
 #[test]
 fn umask_and_times_builtins_follow_current_shell_state() {
-    let root = TempDir::new("meiksh-umask");
+    let root = TempDir::new("reef-umask");
     let path = root.join("test.txt");
     let script = format!("umask 077; : > {}; umask; umask -S", path.display());
-    let umask_output = Command::new(meiksh())
+    let umask_output = Command::new(reef())
         .args(["-c", &script])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(umask_output.status.success());
     let umask_stdout = String::from_utf8_lossy(&umask_output.stdout);
     let lines: Vec<_> = umask_stdout.lines().collect();
@@ -116,10 +116,10 @@ fn umask_and_times_builtins_follow_current_shell_state() {
         0o600
     );
 
-    let times_output = Command::new(meiksh())
+    let times_output = Command::new(reef())
         .args(["-c", "times"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(times_output.status.success());
     let times_stdout = String::from_utf8_lossy(&times_output.stdout);
     let time_lines: Vec<_> = times_stdout.lines().collect();
@@ -137,20 +137,20 @@ fn umask_and_times_builtins_follow_current_shell_state() {
 
 #[test]
 fn umask_accepts_symbolic_s_perm() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "umask u+s; echo ok"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "ok");
 }
 
 #[test]
 fn umask_accepts_symbolic_x_uppercase_perm() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "umask u+X; echo ok"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "ok");
 }
@@ -159,10 +159,10 @@ fn umask_accepts_symbolic_x_uppercase_perm() {
 
 #[test]
 fn exec_builtin_replaces_process_in_subshell() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "exec /bin/echo hello"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     assert_eq!(String::from_utf8_lossy(&output.stdout), "hello\n");
 }
@@ -172,10 +172,10 @@ fn exec_with_redirection_only_applies_to_shell() {
     let tmp = TempDir::new("exec-redir");
     let outfile = tmp.join("out.txt");
     let script = format!("exec > '{}'; echo redirected", outfile.display());
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", &script])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let contents = fs::read_to_string(&outfile).expect("read output file");
     assert_eq!(contents.trim(), "redirected");
@@ -183,10 +183,10 @@ fn exec_with_redirection_only_applies_to_shell() {
 
 #[test]
 fn exec_with_double_dash_passes_arguments() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "exec -- /bin/echo hello"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "hello");
 }
@@ -195,38 +195,38 @@ fn exec_with_double_dash_passes_arguments() {
 
 #[test]
 fn trap_wait_and_job_control_paths_cover_milestone_five() {
-    let exit_trap = Command::new(meiksh())
+    let exit_trap = Command::new(reef())
         .args(["-c", "trap 'printf exit:$?' EXIT; false"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert_eq!(exit_trap.status.code(), Some(1));
     assert_eq!(String::from_utf8_lossy(&exit_trap.stdout), "exit:1");
 
-    let signal_trap = Command::new(meiksh())
+    let signal_trap = Command::new(reef())
         .args(["-c", "trap 'printf INT:$?' INT; kill -INT $$; printf done"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(signal_trap.status.success());
     assert_eq!(String::from_utf8_lossy(&signal_trap.stdout), "INT:0done");
 
-    let wait_pid = Command::new(meiksh())
+    let wait_pid = Command::new(reef())
         .args(["-c", "sleep 0.05 & pid=$!; wait \"$pid\"; printf :$?"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(wait_pid.status.success());
     assert!(String::from_utf8_lossy(&wait_pid.stdout).ends_with(":0"));
 
-    let wait_unknown = Command::new(meiksh())
+    let wait_unknown = Command::new(reef())
         .args(["-c", "wait 999999; printf %s $?"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(wait_unknown.status.success());
     assert_eq!(String::from_utf8_lossy(&wait_unknown.stdout), "127");
 
-    let jobs_output = Command::new(meiksh())
+    let jobs_output = Command::new(reef())
         .args(["-c", "sleep 0.1 & jobs"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(jobs_output.status.success());
     let stdout = String::from_utf8_lossy(&jobs_output.stdout);
     assert!(stdout.contains("[1]"));
@@ -235,10 +235,10 @@ fn trap_wait_and_job_control_paths_cover_milestone_five() {
 
 #[test]
 fn trap_supports_broader_signal_names() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "trap 'echo caught' USR1 USR2 PIPE; trap -p USR1"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(stdout.contains("USR1"), "should show USR1 trap: {stdout}");
@@ -250,10 +250,10 @@ fn trap_supports_broader_signal_names() {
 
 #[test]
 fn trap_accepts_sig_prefix() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "trap 'echo yes' SIGTERM; trap -p TERM"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(stdout.contains("TERM"), "should show TERM trap: {stdout}");
@@ -262,7 +262,7 @@ fn trap_accepts_sig_prefix() {
 #[test]
 fn ignored_on_entry_signal_reported_by_trap() {
     let out = unsafe {
-        Command::new(meiksh())
+        Command::new(reef())
             .args(["-c", "trap -p USR1"])
             .pre_exec(sys::ignore_sigusr1)
             .output()
@@ -280,10 +280,10 @@ fn ignored_on_entry_signal_reported_by_trap() {
 
 #[test]
 fn subshell_resets_command_traps() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "trap 'echo PARENT' TERM; (trap)"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(
@@ -294,10 +294,10 @@ fn subshell_resets_command_traps() {
 
 #[test]
 fn subshell_preserves_ignored_traps() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "trap '' TERM; (trap)"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(
@@ -308,10 +308,10 @@ fn subshell_preserves_ignored_traps() {
 
 #[test]
 fn command_substitution_resets_command_traps() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "trap 'echo PARENT' TERM; echo $(trap)"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(
@@ -324,7 +324,7 @@ fn command_substitution_resets_command_traps() {
 
 #[test]
 fn cd_dash_and_jobs_p_follow_milestone_six_paths() {
-    let root = TempDir::new("meiksh-m6-spec");
+    let root = TempDir::new("reef-m6-spec");
     let target = root.join("target");
     fs::create_dir_all(&target).expect("mkdir target");
 
@@ -333,10 +333,10 @@ fn cd_dash_and_jobs_p_follow_milestone_six_paths() {
         "cd '{}'; cd - >/dev/null; printf 'pwd:%s\\nold:%s\\n' \"$PWD\" \"$OLDPWD\"; sleep 0.1 & jobs -p",
         target.display(),
     );
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", &script])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     let lines: Vec<_> = stdout.lines().filter(|line| !line.is_empty()).collect();
@@ -351,21 +351,21 @@ fn cd_dash_and_jobs_p_follow_milestone_six_paths() {
 
 #[test]
 fn cd_uses_cdpath_and_reports_resolved_directory() {
-    let root = TempDir::new("meiksh-cdpath-spec");
+    let root = TempDir::new("reef-cdpath-spec");
     let cdpath = root.join("cdpath");
     let target = cdpath.join("target");
     let elsewhere = root.join("elsewhere");
     fs::create_dir_all(&target).expect("mkdir target");
     fs::create_dir_all(&elsewhere).expect("mkdir elsewhere");
 
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .current_dir(&elsewhere)
         .args([
             "-c",
             "CDPATH='../cdpath'; cd target; printf '|pwd:%s|old:%s' \"$PWD\" \"$OLDPWD\"",
         ])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     let canonical_target = target.canonicalize().expect("canonical target");
@@ -377,32 +377,32 @@ fn cd_uses_cdpath_and_reports_resolved_directory() {
 
 #[test]
 fn cd_logical_and_physical_modes() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "cd -L / && pwd"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "/");
 
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "cd -P / && pwd -P"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "/");
 
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "cd -LP / && echo ok"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert_eq!(stdout.trim(), "ok");
 
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "cd -PL / && echo ok"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert_eq!(stdout.trim(), "ok");
@@ -410,17 +410,17 @@ fn cd_logical_and_physical_modes() {
 
 #[test]
 fn cd_logical_resolves_dotdot() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "cd /tmp && cd .. && echo $PWD"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "/");
 }
 
 #[test]
 fn cd_unset_home_fails() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "unset HOME; cd 2>/dev/null; echo $?"])
         .output()
         .expect("run");
@@ -432,11 +432,11 @@ fn cd_unset_home_fails() {
 
 #[test]
 fn pwd_initialized_from_getcwd_when_env_invalid() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "echo $PWD"])
         .env_remove("PWD")
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let pwd = String::from_utf8_lossy(&output.stdout).trim().to_string();
     assert!(pwd.starts_with('/'), "PWD should be absolute, got: {pwd}");
@@ -444,11 +444,11 @@ fn pwd_initialized_from_getcwd_when_env_invalid() {
 
 #[test]
 fn pwd_corrected_when_env_contains_dotdot() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "echo $PWD"])
         .env("PWD", "/tmp/../tmp")
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let pwd = String::from_utf8_lossy(&output.stdout).trim().to_string();
     assert!(!pwd.contains(".."), "PWD should not contain .., got: {pwd}");
@@ -458,7 +458,7 @@ fn pwd_corrected_when_env_contains_dotdot() {
 
 #[test]
 fn unalias_and_dot_follow_milestone_six_paths() {
-    let root = TempDir::new("meiksh-m6-spec");
+    let root = TempDir::new("reef-m6-spec");
     let path_dir = root.join("path");
     fs::create_dir_all(&path_dir).expect("mkdir path");
 
@@ -470,10 +470,10 @@ fn unalias_and_dot_follow_milestone_six_paths() {
         "alias ll='printf no'; unalias -a; command -v ll >/dev/null 2>&1; printf 'unalias:%s\\n' $?; ORIGPATH=$PATH; PATH='{}'; . dot-script.sh; PATH=$ORIGPATH; printf 'dot:%s\\n' \"$M6_SPEC_DOT\"",
         path_dir.display(),
     );
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", &script])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     let lines: Vec<_> = stdout.lines().filter(|line| !line.is_empty()).collect();
@@ -483,7 +483,7 @@ fn unalias_and_dot_follow_milestone_six_paths() {
 
 #[test]
 fn unalias_diagnostic_for_unknown() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "unalias no_such_alias"])
         .output()
         .expect("run");
@@ -493,7 +493,7 @@ fn unalias_diagnostic_for_unknown() {
 
 #[test]
 fn command_v_alias_prefix() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "alias greet='echo hi'; command -v greet"])
         .output()
         .expect("run");
@@ -508,7 +508,7 @@ fn command_v_alias_prefix() {
 
 #[test]
 fn wait_second_returns_127_and_diagnostic() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args([
             "-c",
             "sleep 0 &\np=$!\nwait $p\nwait $p 2>/dev/null\nprintf '%s\\n' $?",
@@ -518,7 +518,7 @@ fn wait_second_returns_127_and_diagnostic() {
     assert!(out.status.success());
     assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "127");
 
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "wait 999999"])
         .output()
         .expect("run");
@@ -529,13 +529,13 @@ fn wait_second_returns_127_and_diagnostic() {
 
 #[test]
 fn kill_background_job_via_process_group() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args([
             "-c",
             "sleep 60 & pid=$!; kill $pid; wait $pid 2>/dev/null; echo done",
         ])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
     assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "done");
 }
@@ -544,10 +544,10 @@ fn kill_background_job_via_process_group() {
 
 #[test]
 fn bg_sends_sigcont_to_background_job() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "sleep 0.01 & bg %1 2>/dev/null; wait"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(output.status.success());
 }
 
@@ -555,14 +555,14 @@ fn bg_sends_sigcont_to_background_job() {
 
 #[test]
 fn type_builtin_finds_builtins_and_externals() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "type cd"])
         .output()
         .expect("run");
     assert!(out.status.success());
     assert!(String::from_utf8_lossy(&out.stdout).contains("cd"));
 
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "type no_such_thing_at_all"])
         .output()
         .expect("run");
@@ -573,7 +573,7 @@ fn type_builtin_finds_builtins_and_externals() {
 
 #[test]
 fn hash_builtin_caches_and_clears() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args([
             "-c",
             "hash ls 2>/dev/null\nhash | grep -q ls && echo found || echo empty\nhash -r\nhash | grep -q ls && echo found || echo cleared",
@@ -588,7 +588,7 @@ fn hash_builtin_caches_and_clears() {
 
 #[test]
 fn hash_skips_builtins_and_functions() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args([
             "-c",
             "myfunc() { :; }\nhash cd myfunc 2>/dev/null\nhash\necho done",
@@ -601,7 +601,7 @@ fn hash_skips_builtins_and_functions() {
 
 #[test]
 fn hash_path_change_clears_cache() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args([
             "-c",
             "hash ls 2>/dev/null\nPATH=\"$PATH\"\nhash | grep -q ls && echo still || echo gone",
@@ -614,7 +614,7 @@ fn hash_path_change_clears_cache() {
 
 #[test]
 fn path_cache_hit_resolves_command() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "hash ls 2>/dev/null\nls /dev/null"])
         .output()
         .expect("run");
@@ -624,7 +624,7 @@ fn path_cache_hit_resolves_command() {
 
 #[test]
 fn hash_not_found_error() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "hash no_such_binary_ever_xyzzy 2>/dev/null; echo $?"])
         .output()
         .expect("run");
@@ -633,7 +633,7 @@ fn hash_not_found_error() {
 
 // ── ulimit builtin ──
 
-/// Discover which resource-selecting options the running `meiksh`
+/// Discover which resource-selecting options the running `reef`
 /// build accepts, by parsing the `-` lines of `ulimit -a`. The set is
 /// platform-conditional — `RLIMIT_AS` (`-v`) is absent on OpenBSD,
 /// for example, so the option list there is `cdfnst` instead of
@@ -641,7 +641,7 @@ fn hash_not_found_error() {
 /// test platform-agnostic without sprinkling `cfg(target_os = …)`
 /// across the integration suite.
 fn supported_ulimit_options() -> Vec<char> {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "ulimit -a"])
         .output()
         .expect("run");
@@ -668,14 +668,14 @@ fn supported_ulimit_options() -> Vec<char> {
 fn ulimit_get_and_set() {
     let supported = supported_ulimit_options();
     for &opt in &supported {
-        let out = Command::new(meiksh())
+        let out = Command::new(reef())
             .args(["-c", &format!("ulimit -{opt}")])
             .output()
             .expect("run");
         assert!(out.status.success(), "ulimit -{opt} failed");
     }
 
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "ulimit -a"])
         .output()
         .expect("run");
@@ -685,50 +685,50 @@ fn ulimit_get_and_set() {
         "ulimit -a printed fewer lines than the supported option set ({supported:?})",
     );
 
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "ulimit -Hf"])
         .output()
         .expect("run");
     assert!(out.status.success());
 
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "ulimit -Sf"])
         .output()
         .expect("run");
     assert!(out.status.success());
 
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "cur=$(ulimit -Sf)\nulimit -Sf \"$cur\"\necho $?"])
         .output()
         .expect("run");
     assert!(out.status.success());
     assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "0");
 
-    let _out = Command::new(meiksh())
+    let _out = Command::new(reef())
         .args(["-c", "ulimit -f unlimited"])
         .output()
         .expect("run");
 
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "ulimit -Sc 0; echo $?"])
         .output()
         .expect("run");
     assert!(out.status.success());
     assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "0");
 
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "ulimit bad_value"])
         .output()
         .expect("run");
     assert!(!out.status.success());
 
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "ulimit -z"])
         .output()
         .expect("run");
     assert!(!out.status.success());
 
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "ulimit -Hn unlimited 2>/dev/null; echo $?"])
         .output()
         .expect("run");
@@ -811,7 +811,7 @@ fn fc_edit_mode() {
 
 #[test]
 fn fc_edit_mode_empty_result() {
-    let editor_script = "/tmp/meiksh_test_empty_editor.sh";
+    let editor_script = "/tmp/reef_test_empty_editor.sh";
     fs::write(editor_script, "#!/bin/sh\n: > \"$1\"\n").expect("write");
     fs::set_permissions(editor_script, fs::Permissions::from_mode(0o755)).expect("chmod");
     let out = run_interactive(
@@ -827,19 +827,19 @@ fn fc_option_parsing() {
     let out = run_interactive(b"echo hello\nfc -l -- -1 -1\nexit\n");
     assert!(out.status.success());
 
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "fc -z 2>/dev/null; echo $?"])
         .output()
         .expect("run");
     assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "2");
 
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "fc -e 2>/dev/null; echo $?"])
         .output()
         .expect("run");
     assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "2");
 
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "fc -l 2>/dev/null"])
         .output()
         .expect("run");
@@ -874,7 +874,7 @@ fn fc_list_reversed_range() {
 
 #[test]
 fn getopts_parses_positional_params_and_explicit_params() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args([
             "-c",
             r#"
@@ -894,7 +894,7 @@ printf '%s:%s\n' "$r" "$OPTIND"
 
 #[test]
 fn getopts_option_with_separate_and_attached_arg() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args([
             "-c",
             r#"
@@ -917,7 +917,7 @@ printf 'name=%s optarg=%s optind=%s\n' "$name" "$OPTARG" "$OPTIND"
 
 #[test]
 fn getopts_unsets_optarg_for_options_without_argument() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args([
             "-c",
             r#"OPTIND=1; OPTARG=stale; set -- -a; getopts a name; printf '%s\n' "${OPTARG-unset}""#,
@@ -930,7 +930,7 @@ fn getopts_unsets_optarg_for_options_without_argument() {
 
 #[test]
 fn getopts_invalid_option_normal_and_silent_mode() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", r#"OPTIND=1; set -- -z; getopts ab name 2>/dev/null; printf 'name=%s optarg=%s\n' "$name" "${OPTARG-unset}""#])
         .output()
         .expect("run");
@@ -940,7 +940,7 @@ fn getopts_invalid_option_normal_and_silent_mode() {
         "name=? optarg=unset"
     );
 
-    let out2 = Command::new(meiksh())
+    let out2 = Command::new(reef())
         .args(["-c", r#"OPTIND=1; set -- -z; getopts :ab name 2>/dev/null; printf 'name=%s optarg=%s\n' "$name" "$OPTARG""#])
         .output()
         .expect("run");
@@ -953,7 +953,7 @@ fn getopts_invalid_option_normal_and_silent_mode() {
 
 #[test]
 fn getopts_missing_argument_normal_and_silent_mode() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", r#"OPTIND=1; set -- -f; getopts f: name 2>/dev/null; printf 'name=%s optarg=%s\n' "$name" "${OPTARG-unset}""#])
         .output()
         .expect("run");
@@ -963,7 +963,7 @@ fn getopts_missing_argument_normal_and_silent_mode() {
         "name=? optarg=unset"
     );
 
-    let out2 = Command::new(meiksh())
+    let out2 = Command::new(reef())
         .args(["-c", r#"OPTIND=1; set -- -f; getopts :f: name 2>/dev/null; printf 'name=%s optarg=%s\n' "$name" "$OPTARG""#])
         .output()
         .expect("run");
@@ -976,7 +976,7 @@ fn getopts_missing_argument_normal_and_silent_mode() {
 
 #[test]
 fn getopts_double_dash_ends_options() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", r#"OPTIND=1; set -- -a -- -b; getopts a name; getopts a name; printf 'name=%s optind=%s status=%s\n' "$name" "$OPTIND" "$?""#])
         .output()
         .expect("run");
@@ -989,7 +989,7 @@ fn getopts_double_dash_ends_options() {
 
 #[test]
 fn getopts_non_option_operand_ends_options() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", r#"OPTIND=1; set -- -a operand; getopts a name; getopts a name; printf 'name=%s optind=%s status=%s\n' "$name" "$OPTIND" "$?""#])
         .output()
         .expect("run");
@@ -1002,7 +1002,7 @@ fn getopts_non_option_operand_ends_options() {
 
 #[test]
 fn getopts_empty_param_list_reports_end() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", r#"OPTIND=1; set --; getopts a name; printf 'name=%s optind=%s status=%s\n' "$name" "$OPTIND" "$?""#])
         .output()
         .expect("run");
@@ -1015,7 +1015,7 @@ fn getopts_empty_param_list_reports_end() {
 
 #[test]
 fn getopts_combined_short_options() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", r#"OPTIND=1; set -- -abc; r=; while getopts abc name; do r="${r}${name}"; done; printf '%s\n' "$r""#])
         .output()
         .expect("run");
@@ -1025,7 +1025,7 @@ fn getopts_combined_short_options() {
 
 #[test]
 fn getopts_grouped_with_trailing_argument() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", r#"OPTIND=1; set -- -abf file.txt; r=; a=; while getopts abf: name; do r="${r}${name}"; [ "$name" = f ] && a=$OPTARG; done; printf '%s:%s\n' "$r" "$a""#])
         .output()
         .expect("run");
@@ -1035,7 +1035,7 @@ fn getopts_grouped_with_trailing_argument() {
 
 #[test]
 fn getopts_invalid_option_within_group_resumes() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", r#"OPTIND=1; set -- -za; getopts ab name 2>/dev/null; getopts ab name 2>/dev/null; printf 'name=%s status=%s\n' "$name" "$?""#])
         .output()
         .expect("run");
@@ -1048,7 +1048,7 @@ fn getopts_invalid_option_within_group_resumes() {
 
 #[test]
 fn getopts_resumes_after_invalid_option() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", r#"OPTIND=1; set -- -z -a; getopts ab name 2>/dev/null; getopts ab name 2>/dev/null; printf 'name=%s status=%s\n' "$name" "$?""#])
         .output()
         .expect("run");
@@ -1066,7 +1066,7 @@ fn getopts_readonly_errors() {
         "OPTIND=1; readonly OPTIND; set -- -a; getopts a name 2>/dev/null",
         "OPTIND=1; readonly OPTARG; set -- -f val; getopts f: name 2>/dev/null",
     ] {
-        let out = Command::new(meiksh())
+        let out = Command::new(reef())
             .args(["-c", script])
             .output()
             .expect("run");
@@ -1080,7 +1080,7 @@ fn getopts_readonly_errors() {
 
 #[test]
 fn getopts_usage_error() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "getopts ab 2>/dev/null"])
         .output()
         .expect("run");
@@ -1089,7 +1089,7 @@ fn getopts_usage_error() {
 
 #[test]
 fn getopts_optind_initialized_to_one() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "printf '%s\\n' \"$OPTIND\""])
         .output()
         .expect("run");
@@ -1099,7 +1099,7 @@ fn getopts_optind_initialized_to_one() {
 
 #[test]
 fn getopts_reset_optind_allows_reparsing() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args([
             "-c",
             r#"
@@ -1120,7 +1120,7 @@ printf '%s\n' "$r"
 
 #[test]
 fn getopts_skips_colons_in_optstring() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args([
             "-c",
             r#"
@@ -1138,7 +1138,7 @@ while getopts :a:b: opt; do printf '%s=%s ' "$opt" "$OPTARG"; done
 
 #[test]
 fn fc_reexec_with_missing_pattern_fails() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args([
             "-c",
             "FCEDIT=cat; printf hello; fc -s zzzzzz=yyy 2>/dev/null; printf after",
@@ -1153,7 +1153,7 @@ fn fc_reexec_with_missing_pattern_fails() {
 
 #[test]
 fn read_backslash_escaped_ifs_delim() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args([
             "-c",
             "IFS=:; read a b <<EOF\nx\\:y:z\nEOF\nprintf '%s|%s' \"$a\" \"$b\"",
@@ -1168,11 +1168,11 @@ fn read_backslash_escaped_ifs_delim() {
 
 #[test]
 fn prefix_assignment_path_is_restored() {
-    let dir = TempDir::new("meiksh-prefix-path");
+    let dir = TempDir::new("reef-prefix-path");
     let script_path = dir.path().join("myscript");
     fs::write(&script_path, "#!/bin/sh\nprintf found\n").unwrap();
     fs::set_permissions(&script_path, fs::Permissions::from_mode(0o755)).unwrap();
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args([
             "-c",
             &format!(
@@ -1191,18 +1191,18 @@ fn prefix_assignment_path_is_restored() {
 
 #[test]
 fn ordinary_builtin_errors_do_not_exit_non_interactive_shells() {
-    let fg_output = Command::new(meiksh())
+    let fg_output = Command::new(reef())
         .args(["-c", "fg; printf after"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(fg_output.status.success());
     assert_eq!(String::from_utf8_lossy(&fg_output.stdout), "after");
     assert!(String::from_utf8_lossy(&fg_output.stderr).contains("fg: no job control"));
 
-    let pwd_output = Command::new(meiksh())
+    let pwd_output = Command::new(reef())
         .args(["-c", "pwd </definitely/missing-input; printf after"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(pwd_output.status.success());
     assert_eq!(String::from_utf8_lossy(&pwd_output.stdout), "after");
     assert!(String::from_utf8_lossy(&pwd_output.stderr).contains("No such file"));
@@ -1210,10 +1210,10 @@ fn ordinary_builtin_errors_do_not_exit_non_interactive_shells() {
 
 #[test]
 fn special_builtin_redirection_errors_still_exit_non_interactive_shells() {
-    let output = Command::new(meiksh())
+    let output = Command::new(reef())
         .args(["-c", "export </definitely/missing-input; printf after"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stdout).is_empty());
     assert!(String::from_utf8_lossy(&output.stderr).contains("No such file"));

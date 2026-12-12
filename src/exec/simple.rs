@@ -1161,7 +1161,7 @@ mod tests {
     #[test]
     fn readonly_var_blocks_external_cmd_prefix_assignment() {
         run_trace(
-            trace_entries![write(fd(sys::constants::STDERR_FILENO), bytes(b"meiksh: line 1: X: readonly variable\n")) -> auto],
+            trace_entries![write(fd(sys::constants::STDERR_FILENO), bytes(b"reef: line 1: X: readonly variable\n")) -> auto],
             || {
                 let mut shell = test_shell();
                 shell.env_set_raw(b"PATH".to_vec(), b"/usr/bin".to_vec());
@@ -1215,7 +1215,7 @@ mod tests {
     #[test]
     fn apply_prefix_assignments_readonly_error() {
         run_trace(
-            trace_entries![write(fd(sys::constants::STDERR_FILENO), bytes(b"meiksh: RO: readonly variable\n")) -> auto],
+            trace_entries![write(fd(sys::constants::STDERR_FILENO), bytes(b"reef: RO: readonly variable\n")) -> auto],
             || {
                 let mut shell = test_shell();
                 shell.mark_readonly(b"RO");
@@ -1243,7 +1243,7 @@ mod tests {
                 open(_, _, _) -> err(sys::constants::EACCES),
                 dup2(fd(10), fd(1)) -> fd(1),
                 close(fd(10)) -> 0,
-                write(fd(2), bytes(b"meiksh: line 1: Permission denied\n")) -> auto,
+                write(fd(2), bytes(b"reef: line 1: Permission denied\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();
@@ -1259,7 +1259,7 @@ mod tests {
         run_trace(
             trace_entries![
                 open(_, _, _) -> err(sys::constants::EACCES),
-                write(fd(2), bytes(b"meiksh: line 1: Permission denied\n")) -> auto,
+                write(fd(2), bytes(b"reef: line 1: Permission denied\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();
@@ -1274,7 +1274,7 @@ mod tests {
     fn exec_no_cmd_assignment_error() {
         run_trace(
             trace_entries![
-                write(fd(2), bytes(b"meiksh: line 1: x: readonly variable\n")) -> auto,
+                write(fd(2), bytes(b"reef: line 1: x: readonly variable\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();
@@ -1294,7 +1294,7 @@ mod tests {
                 open(_, _, _) -> err(sys::constants::EACCES),
                 dup2(fd(10), fd(1)) -> fd(1),
                 close(fd(10)) -> 0,
-                write(fd(2), bytes(b"meiksh: line 1: Permission denied\n")) -> auto,
+                write(fd(2), bytes(b"reef: line 1: Permission denied\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();
@@ -1311,7 +1311,7 @@ mod tests {
     fn builtin_prefix_assignment_error() {
         run_trace(
             trace_entries![
-                write(fd(2), bytes(b"meiksh: line 1: x: readonly variable\n")) -> auto,
+                write(fd(2), bytes(b"reef: line 1: x: readonly variable\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();
@@ -1327,7 +1327,7 @@ mod tests {
     fn external_command_prefix_assignment_error() {
         run_trace(
             trace_entries![
-                write(fd(2), bytes(b"meiksh: line 1: x: readonly variable\n")) -> auto,
+                write(fd(2), bytes(b"reef: line 1: x: readonly variable\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();
@@ -1391,7 +1391,7 @@ mod tests {
     fn test_execute_expanded_readonly() {
         run_trace(
             trace_entries![
-                write(fd(2), bytes(b"meiksh: line 1: RO: readonly variable\n")) -> auto,
+                write(fd(2), bytes(b"reef: line 1: RO: readonly variable\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();
@@ -1406,7 +1406,7 @@ mod tests {
     fn prefix_assignment_readonly_external_error() {
         run_trace(
             trace_entries![
-                write(fd(2), bytes(b"meiksh: line 1: y: readonly variable\n")) -> auto,
+                write(fd(2), bytes(b"reef: line 1: y: readonly variable\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();
@@ -1541,7 +1541,7 @@ mod tests {
         // variables and closes the redirection guard.
         run_trace(
             trace_entries![
-                write(fd(2), bytes(b"meiksh: line 1: RO: readonly variable\n")) -> auto,
+                write(fd(2), bytes(b"reef: line 1: RO: readonly variable\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();

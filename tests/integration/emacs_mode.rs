@@ -7,7 +7,7 @@
 //! [`super::bind_builtin`]. Section 15 (non-goals) is covered by
 //! negative tests scattered through sections 5, 14.5, and 15.11.
 //!
-//! All tests drive `meiksh -i` through the shared PTY harness in
+//! All tests drive `reef -i` through the shared PTY harness in
 //! [`super::interactive_common`], so no `unsafe` or direct `libc` calls
 //! leak into test sources. The tests use two complementary strategies:
 //!
@@ -25,12 +25,12 @@
 //!   its *output* contains a marker that is never present in the typed
 //!   input, avoiding the classic PTY echo race.
 
-use super::interactive_common::{PtyChild, spawn_meiksh_pty};
+use super::interactive_common::{PtyChild, spawn_reef_pty};
 use super::sys as test_sys;
 use std::time::Duration;
 
 fn spawn_or_skip() -> Option<PtyChild> {
-    spawn_meiksh_pty(&[])
+    spawn_reef_pty(&[])
 }
 
 fn drain_until_contains(pty: &mut PtyChild, needle: &[u8]) -> Vec<u8> {
@@ -222,10 +222,10 @@ fn set_o_vi_turns_off_emacs() {
 #[test]
 fn non_interactive_set_o_emacs_updates_reportable_state() {
     use std::process::Command;
-    let out = Command::new(super::common::meiksh())
+    let out = Command::new(super::common::reef())
         .args(["-c", "set -o emacs; set -o | grep emacs"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(out.status.success());
     let text = String::from_utf8_lossy(&out.stdout);
     assert!(
@@ -243,7 +243,7 @@ fn non_interactive_set_o_emacs_updates_reportable_state() {
 fn no_terminal_falls_back_silently() {
     use std::io::Write;
     use std::process::{Command, Stdio};
-    let mut child = Command::new(super::common::meiksh())
+    let mut child = Command::new(super::common::reef())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -289,7 +289,7 @@ fn no_terminal_falls_back_silently() {
 ///    races a leftover idle redraw — the key signal is that we DON'T
 ///    see one erase per keystroke.)
 /// 2. The literal sentinel string used as the prompt suffix (the
-///    final `"$ "` that `meiksh`'s default `PS1` ends with) appears
+///    final `"$ "` that `reef`'s default `PS1` ends with) appears
 ///    at most once across the same transcript — i.e. no prompt
 ///    repaint per keystroke.
 #[test]
@@ -333,7 +333,7 @@ fn typing_uses_incremental_redraw() {
         String::from_utf8_lossy(&transcript)
     );
 
-    // Default meiksh PS1 ends with "$ " in non-root shells. If the
+    // Default reef PS1 ends with "$ " in non-root shells. If the
     // pre-incremental redraw were still in effect we'd see this
     // suffix repeated once per keystroke.
     let prompt_suffix_count = transcript.windows(2).filter(|w| *w == b"$ ").count();
@@ -496,13 +496,13 @@ fn up_arrow_recalls_previous_history() {
 }
 
 /// History persists across interactive sessions: a command run in one
-/// `meiksh -i` process is recalled (Up-arrow) in a *fresh* process that
+/// `reef -i` process is recalled (Up-arrow) in a *fresh* process that
 /// shares the same `$HISTFILE`. Regression for "history doesn't load
 /// between runs" — the editor appended accepted lines to the file but
 /// never seeded the in-memory ring from it at startup.
 #[test]
 fn history_persists_across_interactive_sessions() {
-    let histfile = format!("/tmp/meiksh-hist-persist-{}", std::process::id());
+    let histfile = format!("/tmp/reef-hist-persist-{}", std::process::id());
     let _ = std::fs::remove_file(&histfile);
 
     // Session 1: run the octal-encoded END sentinel. Its *source*
@@ -512,7 +512,7 @@ fn history_persists_across_interactive_sessions() {
     // and closes the file synchronously when the line is accepted, so
     // by the time "END" appears the entry is already on disk.
     {
-        let Some(mut pty) = spawn_meiksh_pty(&[("HISTFILE", histfile.as_str())]) else {
+        let Some(mut pty) = spawn_reef_pty(&[("HISTFILE", histfile.as_str())]) else {
             return;
         };
         let _ = drain_until_contains(&mut pty, b"$ ");
@@ -527,7 +527,7 @@ fn history_persists_across_interactive_sessions() {
 
     // Session 2: a brand-new process must seed its ring from $HISTFILE
     // so a single Up-arrow + RET re-runs the sentinel from session 1.
-    let Some(mut pty) = spawn_meiksh_pty(&[("HISTFILE", histfile.as_str())]) else {
+    let Some(mut pty) = spawn_reef_pty(&[("HISTFILE", histfile.as_str())]) else {
         let _ = std::fs::remove_file(&histfile);
         return;
     };
@@ -1280,7 +1280,7 @@ fn input_meta_and_output_meta_accepted_without_diagnostic() {
         return;
     };
     let _ = drain_until_contains(&mut pty, b"$ ");
-    let path = format!("/tmp/meiksh-emacs-meta-{}", std::process::id());
+    let path = format!("/tmp/reef-emacs-meta-{}", std::process::id());
     std::fs::write(
         &path,
         b"set input-meta on\nset output-meta on\nset meta-flag on\n",
@@ -1309,7 +1309,7 @@ fn if_term_directive_gates_bindings_without_diagnostic() {
         return;
     };
     let _ = drain_until_contains(&mut pty, b"$ ");
-    let path = format!("/tmp/meiksh-emacs-term-{}", std::process::id());
+    let path = format!("/tmp/reef-emacs-term-{}", std::process::id());
     // The PTY harness sets TERM=dumb, so `term=dumb` should match
     // and `term=rxvt` should not. Neither should produce a diagnostic.
     std::fs::write(
@@ -2012,7 +2012,7 @@ fn tab_single_filename_completion_fills_whole_name() {
     let Some(mut pty) = spawn_or_skip() else {
         return;
     };
-    let dir = format!("/tmp/meiksh-compl-single-{}", std::process::id());
+    let dir = format!("/tmp/reef-compl-single-{}", std::process::id());
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("mkdir");
     fs::write(format!("{dir}/FOOBARUNIQA"), b"").expect("touch");
@@ -2042,7 +2042,7 @@ fn tab_multiple_completions_fill_longest_common_prefix() {
     let Some(mut pty) = spawn_or_skip() else {
         return;
     };
-    let dir = format!("/tmp/meiksh-compl-lcp-{}", std::process::id());
+    let dir = format!("/tmp/reef-compl-lcp-{}", std::process::id());
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("mkdir");
     fs::write(format!("{dir}/FOO_alpha"), b"").expect("touch");
@@ -2070,7 +2070,7 @@ fn tab_no_completion_rings_bell() {
     let Some(mut pty) = spawn_or_skip() else {
         return;
     };
-    let dir = format!("/tmp/meiksh-compl-nomatch-{}", std::process::id());
+    let dir = format!("/tmp/reef-compl-nomatch-{}", std::process::id());
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("mkdir");
     enable_emacs(&mut pty);
@@ -2101,7 +2101,7 @@ fn tab_variable_completion_via_dollar_prefix() {
     // Export a uniquely named variable so there's only one candidate.
     // The prefix `TABVARCOMPL` is chosen so it cannot share an initial
     // segment with any name the interactive shell itself exports at
-    // startup (for example the `MEIKSH_VERSION` marker from
+    // startup (for example the `REEF_VERSION` marker from
     // `docs/features/startup-files.md` § 5), which would otherwise
     // make `$M<TAB>` ambiguous and prevent completion.
     pty.send(b"export TABVARCOMPL=seen\n");
@@ -2126,16 +2126,16 @@ fn tab_variable_completion_via_brace_prefix() {
         return;
     };
     enable_emacs(&mut pty);
-    pty.send(b"export MEIKSHBRACEVAR=braced\n");
+    pty.send(b"export REEFBRACEVAR=braced\n");
     let _ = drain_until_contains(&mut pty, b"$ ");
-    // printf '[%s]' ${MEIKSHBR<TAB> → ${MEIKSHBRACEVAR} → "braced".
-    pty.send(b"printf '[%s]' ${MEIKSHBR\x09");
+    // printf '[%s]' ${REEFBR<TAB> → ${REEFBRACEVAR} → "braced".
+    pty.send(b"printf '[%s]' ${REEFBR\x09");
     let out = accept_then_drain_end(&mut pty);
     let _ = pty.exit_and_wait();
     let text = String::from_utf8_lossy(&out);
     assert!(
         text.contains("[braced]"),
-        "expected `${{`-prefixed TAB to complete to ${{MEIKSHBRACEVAR}} and expand: {text:?}"
+        "expected `${{`-prefixed TAB to complete to ${{REEFBRACEVAR}} and expand: {text:?}"
     );
 }
 
@@ -2148,7 +2148,7 @@ fn tab_filename_completion_with_slash_path() {
     let Some(mut pty) = spawn_or_skip() else {
         return;
     };
-    let dir = format!("/tmp/meiksh-compl-slash-{}", std::process::id());
+    let dir = format!("/tmp/reef-compl-slash-{}", std::process::id());
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("mkdir");
     fs::write(format!("{dir}/FOOBARSLASHA"), b"").expect("touch");
@@ -2197,7 +2197,7 @@ fn tab_twice_lists_candidates() {
     let Some(mut pty) = spawn_or_skip() else {
         return;
     };
-    let dir = format!("/tmp/meiksh-compl-list-{}", std::process::id());
+    let dir = format!("/tmp/reef-compl-list-{}", std::process::id());
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("mkdir");
     fs::write(format!("{dir}/LISTA"), b"").expect("touch");
@@ -2228,7 +2228,7 @@ fn tab_twice_lists_candidates_in_multi_column_grid() {
     let Some(mut pty) = spawn_or_skip() else {
         return;
     };
-    let dir = format!("/tmp/meiksh-compl-grid-{}", std::process::id());
+    let dir = format!("/tmp/reef-compl-grid-{}", std::process::id());
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("mkdir");
     for name in ["GRIDa", "GRIDb", "GRIDc", "GRIDd"] {
@@ -2297,7 +2297,7 @@ fn tab_inside_single_quote_completes_with_close_quote_and_space() {
     let Some(mut pty) = spawn_or_skip() else {
         return;
     };
-    let dir = format!("/tmp/meiksh-compl-squote-{}", std::process::id());
+    let dir = format!("/tmp/reef-compl-squote-{}", std::process::id());
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("mkdir");
     // SQUOTE mode candidate: a filename with a literal `$` so we can
@@ -2329,7 +2329,7 @@ fn tab_inside_empty_single_quote_with_no_match_rings_bell() {
     let Some(mut pty) = spawn_or_skip() else {
         return;
     };
-    let dir = format!("/tmp/meiksh-compl-squote-empty-{}", std::process::id());
+    let dir = format!("/tmp/reef-compl-squote-empty-{}", std::process::id());
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("mkdir");
     enable_emacs(&mut pty);
@@ -2425,7 +2425,7 @@ fn tab_inside_nested_single_quote_uses_squote_mode() {
     let Some(mut pty) = spawn_or_skip() else {
         return;
     };
-    let dir = format!("/tmp/meiksh-compl-nested-sq-{}", std::process::id());
+    let dir = format!("/tmp/reef-compl-nested-sq-{}", std::process::id());
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("mkdir");
     fs::write(format!("{dir}/HE$LLO"), b"").expect("touch");
@@ -2452,7 +2452,7 @@ fn tab_inside_nested_single_quote_uses_squote_mode() {
 }
 
 /// § 5.8 bullet 2 + § 5.8.1: "if the cursor is on the first word of
-/// the command line, meiksh shall attempt command completion." A
+/// the command line, reef shall attempt command completion." A
 /// unique match shall be followed by a trailing SPACE; sending the
 /// suffix `DONE` (with no leading space) right after TAB therefore
 /// still lands as a separate argument.
@@ -2482,7 +2482,7 @@ fn tab_directory_completion_appends_trailing_slash() {
     let Some(mut pty) = spawn_or_skip() else {
         return;
     };
-    let dir = format!("/tmp/meiksh-compl-dir-{}", std::process::id());
+    let dir = format!("/tmp/reef-compl-dir-{}", std::process::id());
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(format!("{dir}/SUBDIRUNIQ")).expect("mkdir sub");
     enable_emacs(&mut pty);
@@ -2514,7 +2514,7 @@ fn tab_bsquote_escapes_space_in_filename() {
     let Some(mut pty) = spawn_or_skip() else {
         return;
     };
-    let dir = format!("/tmp/meiksh-compl-bsq-space-{}", std::process::id());
+    let dir = format!("/tmp/reef-compl-bsq-space-{}", std::process::id());
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("mkdir");
     fs::write(format!("{dir}/foo bar"), b"").expect("touch");
@@ -2540,7 +2540,7 @@ fn tab_bsquote_escapes_dollar_in_filename() {
     let Some(mut pty) = spawn_or_skip() else {
         return;
     };
-    let dir = format!("/tmp/meiksh-compl-bsq-dollar-{}", std::process::id());
+    let dir = format!("/tmp/reef-compl-bsq-dollar-{}", std::process::id());
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("mkdir");
     fs::write(format!("{dir}/baz$qux"), b"").expect("touch");
@@ -2567,7 +2567,7 @@ fn tab_bsquote_escapes_glob_star_in_filename() {
     let Some(mut pty) = spawn_or_skip() else {
         return;
     };
-    let dir = format!("/tmp/meiksh-compl-bsq-star-{}", std::process::id());
+    let dir = format!("/tmp/reef-compl-bsq-star-{}", std::process::id());
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("mkdir");
     // The literal `*` filename and a decoy file so a re-glob would
@@ -2601,7 +2601,7 @@ fn tab_bsquote_lcp_quotes_partial_without_terminator() {
     let Some(mut pty) = spawn_or_skip() else {
         return;
     };
-    let dir = format!("/tmp/meiksh-compl-bsq-lcp-{}", std::process::id());
+    let dir = format!("/tmp/reef-compl-bsq-lcp-{}", std::process::id());
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("mkdir");
     fs::write(format!("{dir}/foo bar"), b"").expect("touch");
@@ -2641,7 +2641,7 @@ fn tab_bsquote_prefix_dequotes_before_match() {
     let Some(mut pty) = spawn_or_skip() else {
         return;
     };
-    let dir = format!("/tmp/meiksh-compl-bsq-deq-{}", std::process::id());
+    let dir = format!("/tmp/reef-compl-bsq-deq-{}", std::process::id());
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("mkdir");
     fs::write(format!("{dir}/foo bar"), b"").expect("touch");
@@ -2670,7 +2670,7 @@ fn tab_dquote_completes_filename_with_space() {
     let Some(mut pty) = spawn_or_skip() else {
         return;
     };
-    let dir = format!("/tmp/meiksh-compl-dq-space-{}", std::process::id());
+    let dir = format!("/tmp/reef-compl-dq-space-{}", std::process::id());
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("mkdir");
     fs::write(format!("{dir}/foo bar"), b"").expect("touch");
@@ -2697,7 +2697,7 @@ fn tab_dquote_escapes_dollar_in_filename() {
     let Some(mut pty) = spawn_or_skip() else {
         return;
     };
-    let dir = format!("/tmp/meiksh-compl-dq-dollar-{}", std::process::id());
+    let dir = format!("/tmp/reef-compl-dq-dollar-{}", std::process::id());
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("mkdir");
     fs::write(format!("{dir}/baz$qux"), b"").expect("touch");
@@ -2724,7 +2724,7 @@ fn tab_squote_encodes_embedded_quote_with_close_escape_reopen() {
     let Some(mut pty) = spawn_or_skip() else {
         return;
     };
-    let dir = format!("/tmp/meiksh-compl-sq-quote-{}", std::process::id());
+    let dir = format!("/tmp/reef-compl-sq-quote-{}", std::process::id());
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("mkdir");
     fs::write(format!("{dir}/x'y"), b"").expect("touch");
@@ -2750,7 +2750,7 @@ fn tab_dquote_directory_appends_slash_without_close_quote() {
     let Some(mut pty) = spawn_or_skip() else {
         return;
     };
-    let dir = format!("/tmp/meiksh-compl-dq-dir-{}", std::process::id());
+    let dir = format!("/tmp/reef-compl-dq-dir-{}", std::process::id());
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(format!("{dir}/my dir")).expect("mkdir sub");
     fs::write(format!("{dir}/my dir/inside"), b"").expect("touch");
@@ -2810,14 +2810,14 @@ fn ctrl_g_without_composite_action_rings_bell() {
 #[test]
 fn ctrl_x_ctrl_e_edits_and_executes_via_visual() {
     // The VISUAL command must end in a placeholder that sh treats as
-    // `$0` — meiksh appends ` <tmp_path>` so `$1` inside the script
+    // `$0` — reef appends ` <tmp_path>` so `$1` inside the script
     // resolves to the transfer file. Using `--` here is tempting
     // (bash-as-sh happily accepts it and treats it as `$0`) but
     // FreeBSD's native `/bin/sh` rejects `--` with "Illegal option
     // --", which is exactly what POSIX `sh` is allowed to do.
     // Use the neutral argv-0 marker `_` instead: portable and
     // unambiguous across sh implementations.
-    let Some(mut pty) = spawn_meiksh_pty(&[(
+    let Some(mut pty) = spawn_reef_pty(&[(
         "VISUAL",
         "/bin/sh -c 'printf \"printf CXCEOUT\" > \"$1\"' _",
     )]) else {
@@ -3165,7 +3165,7 @@ fn if_mode_emacs_directive_loads_without_diagnostic() {
         return;
     };
     let _ = drain_until_contains(&mut pty, b"$ ");
-    let path = format!("/tmp/meiksh-emacs-mode-rc-{}", std::process::id());
+    let path = format!("/tmp/reef-emacs-mode-rc-{}", std::process::id());
     std::fs::write(&path, b"$if mode=emacs\n\"\\C-xM\": accept-line\n$endif\n").expect("write rc");
     let cmd = format!("bind -f {path} 2>&1; echo RC=$?; printf '\\105\\116\\104\\012'\n");
     pty.send(cmd.as_bytes());
@@ -3371,7 +3371,7 @@ fn kill_line_in_multiline_buffer_stops_at_next_newline() {
     // command-not-found diagnostic on stderr. The user-typed source
     // bytes always appear in the editor's redraw trace, so we look
     // for the error shape instead — `not found` is the canonical
-    // tail of meiksh's "<command>: not found" diagnostic.
+    // tail of reef's "<command>: not found" diagnostic.
     assert!(
         !text.contains("not found"),
         "first-row content was not erased before submission: {text:?}"

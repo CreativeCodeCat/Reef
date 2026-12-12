@@ -806,7 +806,7 @@ pub(super) mod test_support {
     }
 
     pub(crate) fn diag(msg: &[u8]) -> Vec<u8> {
-        let mut v = b"meiksh: ".to_vec();
+        let mut v = b"reef: ".to_vec();
         v.extend_from_slice(msg);
         v.push(b'\n');
         v

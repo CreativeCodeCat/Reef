@@ -187,14 +187,14 @@ mod tests {
     fn default_pathname_context_trait_impl() {
         let mut ctx = DefaultPathContext::new();
         assert_eq!(ctx.special_param(b'?'), None);
-        assert_eq!(ctx.positional_param(0).as_deref(), Some(b"meiksh".as_ref()));
+        assert_eq!(ctx.positional_param(0).as_deref(), Some(b"reef".as_ref()));
         assert_eq!(ctx.positional_param(1), None);
         assert!(ctx.positional_params().is_empty());
         assert!(ctx.home_dir_for_user(b"nobody").is_none());
         assert!(!ctx.nounset_enabled());
         ctx.set_var(b"NAME", b"value").expect("set var");
         assert_eq!(ctx.env_var(b"NAME").as_deref(), Some(b"value".as_ref()));
-        assert_eq!(ctx.shell_name(), b"meiksh");
+        assert_eq!(ctx.shell_name(), b"reef");
         assert_eq!(
             ctx.command_substitute_raw(b"printf ok")
                 .expect("substitute"),

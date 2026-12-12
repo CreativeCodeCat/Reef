@@ -108,7 +108,7 @@ impl Shell {
         // those signals already set to `SIG_IGN` (e.g. an
         // interactive ksh on OpenBSD propagates `SIG_IGN` for
         // SIGTSTP/SIGTTIN/SIGTTOU through every child it spawns,
-        // including `cargo` -> `expect_pty` -> `meiksh`).
+        // including `cargo` -> `expect_pty` -> `reef`).
         let user_trap_ignored = |sig: i32| -> bool {
             let cond = TrapCondition::Signal(sig);
             matches!(self.trap_actions.get(&cond), Some(TrapAction::Ignore))

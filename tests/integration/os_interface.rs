@@ -1,13 +1,13 @@
-use super::common::{TempDir, meiksh};
+use super::common::{TempDir, reef};
 use std::os::unix::fs::PermissionsExt;
 use std::process::Command;
 
 #[test]
 fn env_roundtrip_export_echo_unset() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args([
             "-c",
-            "export MEIKSH_IT_97a3=hello; printf '%s' \"$MEIKSH_IT_97a3\"; unset MEIKSH_IT_97a3; printf '|%s|' \"$MEIKSH_IT_97a3\"",
+            "export REEF_IT_97a3=hello; printf '%s' \"$REEF_IT_97a3\"; unset REEF_IT_97a3; printf '|%s|' \"$REEF_IT_97a3\"",
         ])
         .output()
         .expect("run");
@@ -17,7 +17,7 @@ fn env_roundtrip_export_echo_unset() {
 
 #[test]
 fn classify_byte_bracket_expressions() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args([
             "-c",
             concat!(
@@ -48,7 +48,7 @@ fn lstat_and_unlink_via_file_test_and_rm() {
         f.display(),
         f.display()
     );
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", &script])
         .output()
         .expect("run");
@@ -58,7 +58,7 @@ fn lstat_and_unlink_via_file_test_and_rm() {
 
 #[test]
 fn strcoll_string_comparison() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args([
             "-c",
             "[ abc \\< abd ] && printf L; [ abd \\> abc ] && printf G; [ abc = abc ] && printf E",
@@ -71,7 +71,7 @@ fn strcoll_string_comparison() {
 
 #[test]
 fn decode_and_encode_multibyte_char() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "printf '%s' é | wc -m"])
         .env("LC_ALL", "C.UTF-8")
         .output()
@@ -82,7 +82,7 @@ fn decode_and_encode_multibyte_char() {
 
 #[test]
 fn times_builtin_exercises_times_and_sysconf() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "times"])
         .output()
         .expect("run");
@@ -96,7 +96,7 @@ fn times_builtin_exercises_times_and_sysconf() {
 
 #[test]
 fn decimal_point_in_arithmetic() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "echo $((1 + 2))"])
         .output()
         .expect("run");
@@ -106,7 +106,7 @@ fn decimal_point_in_arithmetic() {
 
 #[test]
 fn mb_cur_max_allows_multibyte_in_utf8() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "printf '%s' 日本語"])
         .env("LC_ALL", "C.UTF-8")
         .output()
@@ -117,7 +117,7 @@ fn mb_cur_max_allows_multibyte_in_utf8() {
 
 #[test]
 fn signal_trap_and_pending_bits() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "trap 'echo caught' USR1; kill -USR1 $$; wait"])
         .output()
         .expect("run");
@@ -126,8 +126,8 @@ fn signal_trap_and_pending_bits() {
 
 #[test]
 fn execve_error_for_nonexistent_command() {
-    let out = Command::new(meiksh())
-        .args(["-c", "/nonexistent_meiksh_cmd_xyz 2>/dev/null; echo $?"])
+    let out = Command::new(reef())
+        .args(["-c", "/nonexistent_reef_cmd_xyz 2>/dev/null; echo $?"])
         .output()
         .expect("run");
     assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "127");
@@ -143,7 +143,7 @@ fn execve_error_for_nonexistent_command() {
 // before the execve entry counter could be persisted.
 #[test]
 fn exec_builtin_reports_enoexec_for_empty_executable() {
-    let tmp = TempDir::new("meiksh-execve-enoexec");
+    let tmp = TempDir::new("reef-execve-enoexec");
     let bogus = tmp.join("bogus");
     std::fs::write(&bogus, "").expect("write bogus");
     // Make it executable so which_in_path doesn't reject it and we
@@ -156,10 +156,10 @@ fn exec_builtin_reports_enoexec_for_empty_executable() {
     // replacement call fails, so we cannot observe `$?` after exec.
     // We only assert on the diagnostic and the nonzero status.
     let script = format!("exec {}", bogus.display());
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", &script])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(
         !out.status.success(),
         "shell should exit nonzero after failed exec",
@@ -178,10 +178,10 @@ fn exec_builtin_reports_enoexec_for_empty_executable() {
 // non-interactive integration tests.
 #[test]
 fn time_builtin_reports_real_and_user_sys_lines() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", "time true"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(out.status.success(), "time true should succeed");
     let stderr = String::from_utf8_lossy(&out.stderr);
     // POSIX `time` writes three lines (real/user/sys). We don't check
@@ -200,7 +200,7 @@ fn time_builtin_reports_real_and_user_sys_lines() {
 // true; `test -L` on a plain file or missing path must be false.
 #[test]
 fn test_builtin_dash_l_detects_symlink_via_lstat() {
-    let tmp = TempDir::new("meiksh-lstat");
+    let tmp = TempDir::new("reef-lstat");
     let target = tmp.join("target.txt");
     let link = tmp.join("link");
     let plain = tmp.join("plain");
@@ -216,10 +216,10 @@ fn test_builtin_dash_l_detects_symlink_via_lstat() {
         plain = plain.display(),
         missing = tmp.join("missing").display(),
     );
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", &script])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(out.status.success());
     assert_eq!(String::from_utf8_lossy(&out.stdout), "YNN");
 }
@@ -252,11 +252,11 @@ fn case_pattern_covers_cntrl_graph_print_space_classes() {
         case "$tab" in [[:space:]]) printf s1;; *) printf s0;; esac
         case a      in [[:space:]]) printf s1;; *) printf s0;; esac
     "#;
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", script])
         .env("LC_ALL", "C.UTF-8")
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(
         out.status.success(),
         "case script should succeed; stderr={:?}",
@@ -278,11 +278,11 @@ fn case_pattern_covers_cntrl_graph_print_space_classes() {
 // "skip the byte" (returning `(_, 0)`) the length would drop by one.
 #[test]
 fn decode_char_falls_back_to_raw_byte_on_invalid_utf8() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .env("LC_ALL", "C.UTF-8")
         .args(["-c", "x=$(printf '\\303abcd'); printf '%s' \"${#x}\""])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(
         out.status.success(),
         "stderr={:?}",
@@ -301,11 +301,11 @@ fn decode_char_falls_back_to_raw_byte_on_invalid_utf8() {
 // just `kill -CONT`ed) and `sys::process::wstopsig` (for a child we
 // `kill -STOP`ed). This test sequences a SIGSTOP / SIGCONT / SIGTERM
 // on a backgrounded sleep and asserts that `jobs` reports the
-// Stopped-then-Running transition as meiksh sees it, which is the
+// Stopped-then-Running transition as reef sees it, which is the
 // only observable side effect that uniquely exercises both wrappers.
 #[test]
 fn job_control_stop_then_continue_drives_wifcontinued_and_wstopsig() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args([
             "-m",
             "-c",
@@ -323,7 +323,7 @@ fn job_control_stop_then_continue_drives_wifcontinued_and_wstopsig() {
              printf done",
         ])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(
         out.status.success(),
         "script must succeed; stderr={:?}",
@@ -364,11 +364,11 @@ fn job_control_stop_then_continue_drives_wifcontinued_and_wstopsig() {
 // fallback we want to cover.
 #[test]
 fn getenv_null_branch_fires_when_path_is_fully_unset() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .env_remove("PATH")
         .args(["-c", "unset PATH; no_such_cmd_xyz 2>/dev/null; printf ok"])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(
         out.status.success(),
         "shell should keep running after the failed lookup; stderr={:?}",
@@ -392,14 +392,14 @@ fn getenv_null_branch_fires_when_path_is_fully_unset() {
 // it would need a deliberate update.
 #[test]
 fn classify_wchar_rejects_unknown_bracket_class() {
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .env("LC_ALL", "C.UTF-8")
         .args([
             "-c",
             "case a in [[:weird:]]) printf match;; *) printf nomatch;; esac",
         ])
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(
         out.status.success(),
         "case script must succeed even with unknown class; stderr={:?}",
@@ -430,11 +430,11 @@ fn utf8_multibyte_matches_in_case_patterns() {
         # Non-letter U+00A3 '£' must NOT match [[:alpha:]].
         case £ in [[:alpha:]]) printf A;; *) printf a;; esac
     "#;
-    let out = Command::new(meiksh())
+    let out = Command::new(reef())
         .args(["-c", script])
         .env("LC_ALL", "C.UTF-8")
         .output()
-        .expect("run meiksh");
+        .expect("run reef");
     assert!(
         out.status.success(),
         "multibyte case script should succeed; stderr={:?}",

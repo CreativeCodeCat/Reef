@@ -1,5 +1,5 @@
 [package]
-name = "meiksh"
+name = "reef"
 version = "0.3.1"
 edition = "2024"
 autotests = false
@@ -24,7 +24,3 @@ path = "tests/expect_pty.rs"
 [[bin]]
 name = "check_integrity"
 path = "tests/check_matrix_integrity.rs"
-
-[[bin]]
-name = "html_to_md"
-path = "docs/html_to_md.rs"

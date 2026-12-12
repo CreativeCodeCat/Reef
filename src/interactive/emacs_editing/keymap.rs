@@ -51,25 +51,25 @@ pub(crate) enum EmacsFn {
     QuotedInsert,
     Complete,
     AcceptLine,
-    /// Meiksh extension: insert a literal `\n` at the cursor,
+    /// Reef extension: insert a literal `\n` at the cursor,
     /// regardless of whether the buffer parses to a complete command.
     /// Bound to Alt-Enter (`\e\r`) and Shift-Enter (`\e[13;2u`) by
     /// default. See `docs/features/emacs-editing-mode.md` § 5.11.
     InsertNewline,
-    /// Meiksh extension: move the cursor up one logical line within
+    /// Reef extension: move the cursor up one logical line within
     /// the buffer, preserving the goal column when possible. Pure
     /// no-op on the first logical line — callers wire arrow keys to
     /// [`UpLineOrHistory`] instead so that the editor falls through
     /// to history recall when there is no row above.
     PreviousLine,
-    /// Meiksh extension: move the cursor down one logical line; see
+    /// Reef extension: move the cursor down one logical line; see
     /// [`PreviousLine`].
     NextLine,
-    /// Meiksh extension: line-aware Up arrow. Moves to the previous
+    /// Reef extension: line-aware Up arrow. Moves to the previous
     /// logical row inside the buffer, but if the cursor is already
     /// on the first logical row, behaves as [`PreviousHistory`].
     UpLineOrHistory,
-    /// Meiksh extension: line-aware Down arrow. Mirror of
+    /// Reef extension: line-aware Down arrow. Mirror of
     /// [`UpLineOrHistory`].
     DownLineOrHistory,
     Undo,
@@ -420,7 +420,7 @@ pub(crate) const DEFAULT_BINDINGS: &[(&[u8], EmacsFn)] = &[
     (b"\x1bOB", EmacsFn::DownLineOrHistory),
     (b"\x1bOC", EmacsFn::ForwardChar),
     (b"\x1bOD", EmacsFn::BackwardChar),
-    // --- Multi-line newline insertion (meiksh extension) ---
+    // --- Multi-line newline insertion (reef extension) ---
     //
     // Alt-Enter (`\e\r`) is the most portable way to ask a terminal
     // for "the Enter key with the Meta modifier"; modern terminals

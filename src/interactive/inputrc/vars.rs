@@ -2,12 +2,12 @@
 
 #![allow(dead_code)]
 
-/// Typed snapshot of the inputrc variables meiksh honors. Defaults
+/// Typed snapshot of the inputrc variables reef honors. Defaults
 /// match spec § 5.1.
 ///
-/// `input_meta` and `output_meta` are accepted by the parser so that
+/// `input_meta`, `output_meta`, and `convert_meta` are accepted by the parser so that
 /// shipped `/etc/inputrc` files load without spurious "unknown
-/// variable" warnings, but meiksh's editor does not act on them: meta
+/// variable" warnings, but reef's editor does not act on them: meta
 /// is only recognized in its ESC-prefix form (spec § 4). They are
 /// stored here so that future work (see Appendix B, Package 12 of
 /// [emacs-editing-mode.md](../../../docs/features/emacs-editing-mode.md))
@@ -28,6 +28,7 @@ pub(crate) struct InputrcVars {
     pub comment_begin: Vec<u8>,
     pub input_meta: bool,
     pub output_meta: bool,
+    pub convert_meta: bool,
 }
 
 impl Default for InputrcVars {
@@ -45,10 +46,12 @@ impl Default for InputrcVars {
             colored_stats: false,
             keyseq_timeout_ms: 500,
             comment_begin: b"#".to_vec(),
-            // Readline defaults: both off. Meiksh ignores these
+            // Readline defaults: both off. Reef ignores these
             // values at runtime; see the struct-level docstring.
             input_meta: false,
             output_meta: false,
+            // Readline's default is on. Like the others, it has no effect here.
+            convert_meta: true,
         }
     }
 }
@@ -113,11 +116,14 @@ pub(crate) fn parse_assignment(line: &[u8], vars: &mut InputrcVars) -> Result<()
             Ok(())
         }
         // `input-meta` and `output-meta` are accepted for inputrc
-        // compatibility. Meiksh only recognizes meta in its
+        // compatibility. Reef only recognizes meta in its
         // ESC-prefix form, so these values are stored but currently
         // have no runtime effect.
         b"input-meta" | b"meta-flag" => set_bool(val, &mut vars.input_meta, name),
         b"output-meta" => set_bool(val, &mut vars.output_meta, name),
+        // Accepted so that `/etc/inputrc` files that set it load cleanly.
+        // Reef does not convert meta characters, so the value is stored only.
+        b"convert-meta" => set_bool(val, &mut vars.convert_meta, name),
         other => {
             let mut msg = b"unknown variable: ".to_vec();
             msg.extend_from_slice(other);
@@ -266,6 +272,18 @@ mod tests {
             assert!(v.output_meta);
             parse_assignment(b"output-meta off", &mut v).unwrap();
             assert!(!v.output_meta);
+        });
+    }
+
+    #[test]
+    fn convert_meta_accepted() {
+        assert_no_syscalls(|| {
+            let mut v = InputrcVars::default();
+            assert!(v.convert_meta);
+            parse_assignment(b"convert-meta off", &mut v).unwrap();
+            assert!(!v.convert_meta);
+            parse_assignment(b"convert-meta on", &mut v).unwrap();
+            assert!(v.convert_meta);
         });
     }
 

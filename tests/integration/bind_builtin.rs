@@ -1,6 +1,6 @@
 //! Integration tests for the `bind` builtin.
 //!
-//! These tests drive `meiksh -i` through the shared PTY harness and
+//! These tests drive `reef -i` through the shared PTY harness and
 //! cover the option matrix enumerated by `docs/features/emacs-editing-
 //! mode.md` § 10 and the implementation plan step `d5-bind-tests`:
 //!
@@ -14,13 +14,13 @@
 //!
 //! To avoid cargo's parallel test harness stressing the host's PTY
 //! budget, every scenario is exercised through a single long-running
-//! `meiksh -i` session whose output is inspected for unique sentinels.
+//! `reef -i` session whose output is inspected for unique sentinels.
 
-use super::interactive_common::{PtyChild, spawn_meiksh_pty};
+use super::interactive_common::{PtyChild, spawn_reef_pty};
 use std::time::Duration;
 
 fn spawn_or_skip() -> Option<PtyChild> {
-    spawn_meiksh_pty(&[])
+    spawn_reef_pty(&[])
 }
 
 fn drain_until_contains(pty: &mut PtyChild, needle: &[u8]) -> Vec<u8> {
@@ -162,7 +162,7 @@ fn bind_builtin_covers_all_options() {
     );
 
     // `bind -f FILE` loads an inputrc file written from the test host.
-    let path = format!("/tmp/meiksh-bind-f-{}", std::process::id());
+    let path = format!("/tmp/reef-bind-f-{}", std::process::id());
     std::fs::write(&path, b"\"\\C-xq\": accept-line\n").expect("write rc");
     let cmd = format!("bind -f {path}");
     let out = send_cmd_with_tag(&mut pty, "BF", &cmd);

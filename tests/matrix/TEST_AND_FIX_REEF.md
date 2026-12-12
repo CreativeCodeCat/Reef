@@ -1,4 +1,4 @@
-# TEST_AND_FIX_MEIKSH procedure
+# TEST_AND_FIX_REEF procedure
 
 > **Authority:** `docs/IMPLEMENTATION_POLICY.md` is the canonical source for
 > project-wide rules.  If anything in this procedure conflicts with the
@@ -9,9 +9,9 @@ When the user asks to run this procedure on a test suite file (e.g.
 
 ---
 
-## Phase 1 — Run the test suite against meiksh
+## Phase 1 — Run the test suite against reef
 
-Use `tests/matrix/run.sh`, which builds meiksh and invokes `expect_pty`
+Use `tests/matrix/run.sh`, which builds reef and invokes `expect_pty`
 with the right `--shell` default.  All flags are forwarded to
 `expect_pty`.
 
@@ -45,7 +45,7 @@ following, paths are repo-relative (e.g. `docs/posix/md/utilities/V3_chap02.md`)
 | Verdict | Meaning | Action |
 |---------|---------|--------|
 | **Test bug** | The test overasserts, underasserts, or contradicts POSIX | Fix the test (Phase 3a) |
-| **meiksh bug** | meiksh violates a "shall" statement | Fix meiksh source (Phase 3b) |
+| **reef bug** | reef violates a "shall" statement | Fix reef source (Phase 3b) |
 
 Check `tests/matrix/bash_compliance.md` for known bash deviations — a test
 that fails against bash is fine if POSIX requires it.
@@ -95,9 +95,9 @@ cargo run --quiet --bin check_integrity -- tests/matrix
 
 ---
 
-## Phase 3b — Fix meiksh source bugs
+## Phase 3b — Fix reef source bugs
 
-For each meiksh bug, follow a **test-first** workflow:
+For each reef bug, follow a **test-first** workflow:
 
 1. **Write a failing test first.** Add a unit test (in the relevant
    `src/..` mod tests block) or an integration test (in
@@ -105,7 +105,7 @@ For each meiksh bug, follow a **test-first** workflow:
    `docs/TEST_WRITING_GUIDE.md` for guidance on choosing the right test
    level and for available helpers. The test must **fail** against the
    current code — run it to confirm.
-2. **Fix the bug** in the meiksh source so the new test passes.
+2. **Fix the bug** in the reef source so the new test passes.
 3. **Run `cargo test`** to verify all existing tests still pass alongside
    the new one.
 
@@ -185,8 +185,8 @@ test that exercises it — either a unit test (in the relevant `src/` module) or
 an integration test (in `tests/integration/`).  Use good judgement: prefer
 whichever level gives the shortest, most readable test.  See
 `docs/TEST_WRITING_GUIDE.md` for guidance on choosing and for the available
-helpers (`test_shell()`, `run_trace`, `assert_no_syscalls`, `meiksh()`,
-`run_meiksh_with_stdin()`, etc.).
+helpers (`test_shell()`, `run_trace`, `assert_no_syscalls`, `reef()`,
+`run_reef_with_stdin()`, etc.).
 
 Re-run `bash scripts/coverage.sh` and repeat until coverage satisfies
 `docs/IMPLEMENTATION_POLICY.md`.
@@ -204,4 +204,4 @@ cargo run --quiet --bin check_integrity -- tests/matrix
 ```
 
 Report a summary: how many tests failed initially, how many were test bugs
-vs meiksh bugs, what was fixed, and final coverage.
+vs reef bugs, what was fixed, and final coverage.

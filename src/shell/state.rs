@@ -60,6 +60,9 @@ pub(crate) struct SharedEnv {
 #[derive(Clone)]
 pub(crate) struct Shell {
     pub(crate) options: ShellOptions,
+    /// Color the command word while editing. Set by the interactive
+    /// loop only, so scripts and tests make no PATH lookups.
+    pub(crate) highlight_commands: bool,
     pub(crate) shell_name: Box<[u8]>,
     pub(crate) shared: Rc<SharedEnv>,
     pub(crate) positional: Vec<Vec<u8>>,

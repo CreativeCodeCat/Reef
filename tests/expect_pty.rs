@@ -2645,7 +2645,7 @@ fn run_test_isolated(
     // grandchild keeps `pipe_w` open and the parent's
     // `pipe_read.read_to_string(...)` after the isolation child
     // exits hangs forever waiting for EOF. The shell itself and any
-    // pure-meiksh subshells (no `exec` boundary) still inherit the
+    // pure-reef subshells (no `exec` boundary) still inherit the
     // fd via plain `fork`, but those die together with the suite
     // child or are reaped via `kill_session` — only the post-exec
     // descendants are problematic, and `FD_CLOEXEC` cuts them off

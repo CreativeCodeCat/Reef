@@ -62,6 +62,13 @@ pub(super) fn read_line(
         }
     };
     let mut state = EmacsState::new(erase_char);
+    if shell.highlight_commands {
+        // Taken here, after raw mode is on, so keys typed during the
+        // PATH scan reach the editor instead of the tty's line discipline.
+        state
+            .draw_anchor
+            .set_command_names(super::highlight::command_names(shell));
+    }
     let mut paste = FrameDetector::new();
     // Expand PS2 once per editor entry so continuation rows
     // introduced by an embedded `\n` (paste, `insert-newline`, or

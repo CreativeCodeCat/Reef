@@ -48,7 +48,7 @@ mod tests {
         run_trace(
             trace_entries![
                 stat(str(b"./somedir"), any) -> stat_dir,
-                write(fd(2), bytes(b"meiksh: .: ./somedir: not found\n")) -> auto,
+                write(fd(2), bytes(b"reef: .: ./somedir: not found\n")) -> auto,
             ],
             || {
                 let mut shell = test_shell();
