@@ -187,6 +187,41 @@ mod tests {
         assert_eq!(report.diagnostics.len(), 1);
     }
 
+    /// `examples/key_bindings` lists every default binding in `bind` form.
+    /// Applying it to a bare keymap must give the same keymap as the
+    /// built-in defaults, so the two cannot drift apart.
+    #[test]
+    fn example_key_bindings_match_the_defaults() {
+        let example = include_str!("../../../examples/key_bindings");
+        let mut from_example = KeyContext {
+            keymap: Keymap::hardwired(),
+        };
+        let mut lines = 0;
+        for line in example.split('\n') {
+            let Some(inner) = line
+                .strip_prefix("bind '")
+                .and_then(|rest| rest.strip_suffix('\''))
+            else {
+                continue;
+            };
+            lines += 1;
+            let report = apply_line(inner.as_bytes(), &mut from_example);
+            assert!(
+                report.diagnostics.is_empty(),
+                "{line:?}: {:?}",
+                report.diagnostics
+            );
+        }
+        assert_eq!(
+            lines,
+            DEFAULT_BINDINGS_SCRIPT
+                .lines()
+                .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
+                .count()
+        );
+        assert_eq!(keymap_dump(&from_example), keymap_dump(&KeyContext::new()));
+    }
+
     #[test]
     fn default_script_applies_without_diagnostics() {
         for line in DEFAULT_BINDINGS_SCRIPT.split('\n') {

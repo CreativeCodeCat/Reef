@@ -54,7 +54,7 @@ bind '"\e[1;5C": forward-word'
 
 Reef runs this file at startup, after its default bindings, so its lines take precedence. `bind` with no arguments prints the current bindings in the same form, and `bind -l` lists the function names you can bind to.
 
-The default bindings are in `src/interactive/default_bindings.bind`. Copy any line into your key bindings file to change it.
+The default bindings are in `src/interactive/default_bindings.bind`. `examples/key_bindings` lists all of them in `bind` form, ready to copy into your key bindings file and edit.
 
 The `toggle-sudo` function adds `sudo ` to the start of the command line, or removes it if it is there. On an empty line it first takes the last command from history, as fish's `__sudope` does. It has no default key. To bind it to Esc twice, add this to your key bindings file:
 
