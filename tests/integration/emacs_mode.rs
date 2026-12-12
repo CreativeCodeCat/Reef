@@ -1943,6 +1943,36 @@ fn tab_multiple_completions_fill_longest_common_prefix() {
     );
 }
 
+/// With several candidates and nothing more to add, the first TAB inserts the
+/// first one and lists them. Each further TAB swaps in the next candidate.
+#[test]
+fn tab_steps_through_ambiguous_candidates() {
+    use std::fs;
+    let Some(mut pty) = spawn_or_skip() else {
+        return;
+    };
+    let dir = format!("/tmp/reef-compl-cycle-{}", std::process::id());
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).expect("mkdir");
+    fs::write(format!("{dir}/CYC_alpha"), b"").expect("touch");
+    fs::write(format!("{dir}/CYC_beta"), b"").expect("touch");
+    fs::write(format!("{dir}/CYC_gamma"), b"").expect("touch");
+    enable_emacs(&mut pty);
+    pty.send(format!("cd {dir}\n").as_bytes());
+    let _ = drain_until_contains(&mut pty, b"$ ");
+    // TAB 1 fills the shared prefix `CYC_`. TAB 2 inserts CYC_alpha and lists
+    // the candidates. TAB 3 steps to CYC_beta.
+    pty.send(b"printf '[%s]' CY\x09\x09\x09");
+    let out = accept_then_drain_end(&mut pty);
+    let _ = pty.exit_and_wait();
+    let _ = fs::remove_dir_all(&dir);
+    let text = String::from_utf8_lossy(&out);
+    assert!(
+        text.contains("[CYC_beta]"),
+        "expected the third TAB to step to CYC_beta: {text:?}"
+    );
+}
+
 /// § 5.7: "If no completion is possible, the bell shall ring."
 #[test]
 fn tab_no_completion_rings_bell() {
@@ -3641,6 +3671,28 @@ fn alias_name_is_highlighted_as_a_known_command() {
     assert!(
         out.windows(b"\x1b[32mgg".len()).any(|w| w == b"\x1b[32mgg"),
         "expected the alias `gg` to be drawn green: {:?}",
+        String::from_utf8_lossy(&out)
+    );
+}
+
+/// A subcommand from the command's manifest is drawn in the subcommand colour
+/// (bold, by default), and an alias to that command gets the same subcommands.
+#[test]
+fn subcommand_is_highlighted_from_the_manifest() {
+    let Some(mut pty) = spawn_or_skip() else {
+        return;
+    };
+    let _ = test_sys::set_winsize(pty.primary_fd(), 24, 80);
+    enable_emacs(&mut pty);
+    pty.send(b"alias gg=git\n");
+    pty.send(b"gg commit");
+    let out = drain_until_contains(&mut pty, b"\x1b[1mcommit");
+    pty.send(b"\x03");
+    let _ = pty.exit_and_wait();
+    assert!(
+        out.windows(b"\x1b[1mcommit".len())
+            .any(|w| w == b"\x1b[1mcommit"),
+        "expected the subcommand `commit` to be drawn bold: {:?}",
         String::from_utf8_lossy(&out)
     );
 }

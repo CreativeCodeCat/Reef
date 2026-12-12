@@ -136,6 +136,28 @@ fn load_with(
     parse(&text).ok()
 }
 
+/// The names that have a manifest: the shipped ones and the `.json` files in
+/// the user's directory. Sorted, without repeats.
+pub(crate) fn names(user_dir: Option<&[u8]>) -> Vec<Vec<u8>> {
+    let mut names: Vec<Vec<u8>> = SHIPPED.iter().map(|(name, _)| name.to_vec()).collect();
+    if let Some(dir) = user_dir
+        && let Ok(c_dir) = crate::bstr::to_cstring(dir)
+        && let Ok(entries) = sys::fs::read_dir_entries_cstr(c_dir.as_c_str())
+    {
+        for entry in entries {
+            if let Some(stem) = entry.to_bytes().strip_suffix(b".json")
+                && !stem.is_empty()
+                && !stem.starts_with(b".")
+            {
+                names.push(stem.to_vec());
+            }
+        }
+    }
+    names.sort();
+    names.dedup();
+    names
+}
+
 /// Reads a manifest. The error says what is wrong with the text.
 pub(crate) fn parse(text: &[u8]) -> Result<Node, &'static str> {
     node_from(&json::parse(text)?)

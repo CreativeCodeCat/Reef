@@ -75,7 +75,6 @@
 //! correct option.
 
 use crate::bstr;
-use crate::hash::ShellSet;
 use crate::interactive::highlight;
 use crate::sys;
 
@@ -572,7 +571,7 @@ pub(crate) struct DrawAnchor {
     prev: Option<Snapshot>,
     /// Command names that count as known for highlighting. `None`
     /// turns highlighting off, and the line is drawn plain.
-    known: Option<ShellSet<Vec<u8>>>,
+    known: Option<highlight::Known>,
 }
 
 impl DrawAnchor {
@@ -611,14 +610,24 @@ impl DrawAnchor {
 
     /// Turn command highlighting on, with `names` as the commands that
     /// exist. Pass the set once per editor entry.
-    pub(crate) fn set_command_names(&mut self, names: ShellSet<Vec<u8>>) {
-        self.known = Some(names);
+    pub(crate) fn set_command_names(&mut self, known: highlight::Known) {
+        self.known = Some(known);
     }
 
     /// One highlight mark per byte of `line`.
     fn marks_for(&self, line: &[u8]) -> Vec<u8> {
         match &self.known {
-            Some(names) => highlight::marks(line, &|name| names.contains(name)),
+            Some(known) => highlight::marks(
+                line,
+                &|name| known.names.contains(name),
+                &|path| crate::sys::fs::stat_path(path).is_ok(),
+                &|command, word| {
+                    known
+                        .subcommands
+                        .get(command)
+                        .is_some_and(|set| set.contains(word))
+                },
+            ),
             None => vec![highlight::PLAIN; line.len()],
         }
     }

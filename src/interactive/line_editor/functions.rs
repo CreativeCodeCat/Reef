@@ -24,7 +24,7 @@ use super::completion_context::{
 use super::completion_quoting::{QuoteMode, bsquote_dequote, quote_filename};
 use super::keymap::Command;
 use super::kill_buffer::KillDirection;
-use super::state::{EditState, YankArgState};
+use super::state::{CompleteCycle, EditState, YankArgState};
 use super::undo::UndoEntry;
 
 /// The result of applying one bindable function. The outer loop uses
@@ -1094,6 +1094,9 @@ struct Candidate {
 }
 
 fn do_complete(shell: &mut Shell, state: &mut EditState, out: &mut Outcome) {
+    if step_complete_cycle(state) {
+        return;
+    }
     // Classify the lexical context to the left of the cursor. Inside a
     // `#` line comment or right after a trailing backslash, the user's
     // TAB lands as a literal byte. Inside open quotes, completion still
@@ -1190,17 +1193,52 @@ fn do_complete(shell: &mut Shell, state: &mut EditState, out: &mut Outcome) {
         return;
     }
 
-    if state.last_fn == Some(Command::Complete) {
-        list_candidates(&candidates);
-        // The candidate grid scrolled the screen and parked the
-        // cursor on a fresh row below it. The incremental-redraw
-        // snapshot no longer reflects what is on screen, so drop it
-        // and force the dispatch loop's follow-up redraw to repaint
-        // the prompt + buffer below the listing.
-        state.draw_anchor.reset();
-    } else {
-        out.bell = true;
+    // Nothing more to add to the word. Insert the first candidate, list
+    // them all, and let further Tabs step through them in place.
+    let inserts: Vec<Vec<u8>> = candidates
+        .iter()
+        .map(|c| requote_for_kind(&c.word, kind, mode))
+        .collect();
+    replace_prefix_with(state, word_start, raw_prefix.len(), &inserts[0]);
+    state.complete_cycle = Some(CompleteCycle {
+        word_start,
+        words: inserts,
+        index: 0,
+    });
+    list_candidates(&candidates);
+    // The candidate grid scrolled the screen and parked the
+    // cursor on a fresh row below it. The incremental-redraw
+    // snapshot no longer reflects what is on screen, so drop it
+    // and force the dispatch loop's follow-up redraw to repaint
+    // the prompt + buffer below the listing.
+    state.draw_anchor.reset();
+}
+
+/// A Tab right after an ambiguous completion swaps the inserted candidate for
+/// the next one. Returns false, changing nothing, when no cycle is running or
+/// the buffer no longer holds the inserted candidate (the user has typed or
+/// moved since).
+fn step_complete_cycle(state: &mut EditState) -> bool {
+    if state.last_fn != Some(Command::Complete) {
+        return false;
     }
+    let Some(cycle) = state.complete_cycle.as_ref() else {
+        return false;
+    };
+    let start = cycle.word_start;
+    let current = cycle.words[cycle.index].clone();
+    let next_index = (cycle.index + 1) % cycle.words.len();
+    let next = cycle.words[next_index].clone();
+    if state.cursor != start + current.len()
+        || state.buf.get(start..state.cursor) != Some(current.as_slice())
+    {
+        return false;
+    }
+    replace_prefix_with(state, start, current.len(), &next);
+    if let Some(cycle) = state.complete_cycle.as_mut() {
+        cycle.index = next_index;
+    }
+    true
 }
 
 /// The subcommands of the command called `name`, as candidates in

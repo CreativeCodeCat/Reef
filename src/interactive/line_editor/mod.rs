@@ -66,7 +66,7 @@ pub(super) fn read_line(
         // PATH scan reach the editor instead of the tty's line discipline.
         state
             .draw_anchor
-            .set_command_names(super::highlight::command_names(shell));
+            .set_command_names(super::highlight::known(shell));
     }
     let mut paste = FrameDetector::new();
     // Expand PS2 once per editor entry so continuation rows

@@ -1,14 +1,17 @@
 //! Colors for the line being edited. The word in command position is green
 //! when the command exists and red when it does not. `sudo` is always blue,
-//! and the command after it is colored as usual. Other words, operators, and
-//! keywords are left as they are.
+//! and the command after it is colored as usual. Arguments are colored too:
+//! options (`-l`, `--all`) and quoted strings get their own colors, and an
+//! argument that names an existing path is a file. Operators and keywords are
+//! left as they are.
 //!
 //! The result is one mark per byte of the line. The redraw path turns marks
 //! into SGR sequences while it writes the line, so the text and the cursor
 //! math are unchanged.
 
 use crate::builtin;
-use crate::hash::ShellSet;
+use crate::hash::{ShellMap, ShellSet};
+use crate::interactive::manifest;
 use crate::shell::state::Shell;
 use crate::sys;
 
@@ -20,6 +23,14 @@ pub(crate) const GREEN: u8 = 1;
 pub(crate) const RED: u8 = 2;
 /// `sudo`.
 pub(crate) const BLUE: u8 = 3;
+/// An option argument, such as `-l` or `--all`.
+pub(crate) const OPTION: u8 = 4;
+/// An argument that names an existing path.
+pub(crate) const FILE: u8 = 5;
+/// A quoted argument.
+pub(crate) const QUOTE: u8 = 6;
+/// A subcommand, such as `install` in `paxel install`.
+pub(crate) const SUBCOMMAND: u8 = 7;
 
 /// Words that start a compound command or end one. They keep command position
 /// for the word after them, and they are not commands themselves.
@@ -33,8 +44,19 @@ const SUDO_VALUE_OPTIONS: &[&[u8]] = &[
 ];
 
 /// Returns one mark per byte of `line`. `known` says whether a command name
-/// can be run.
-pub(crate) fn marks(line: &[u8], known: &dyn Fn(&[u8]) -> bool) -> Vec<u8> {
+/// can be run, `is_path` says whether a word names an existing path, and
+/// `is_subcommand(command, word)` says whether `word` is a subcommand of
+/// `command`.
+pub(crate) fn marks(
+    line: &[u8],
+    known: &dyn Fn(&[u8]) -> bool,
+    is_path: &dyn Fn(&[u8]) -> bool,
+    is_subcommand: &dyn Fn(&[u8], &[u8]) -> bool,
+) -> Vec<u8> {
+    // The command the line is running, and whether its next argument is
+    // a subcommand candidate.
+    let mut command: Option<Vec<u8>> = None;
+    let mut subcommand_next = false;
     let mut marks = vec![PLAIN; line.len()];
     let mut command_position = true;
     let mut after_redirect = false;
@@ -53,6 +75,8 @@ pub(crate) fn marks(line: &[u8], known: &dyn Fn(&[u8]) -> bool) -> Vec<u8> {
             after_redirect = matches!(byte, b'<' | b'>');
             after_sudo = false;
             sudo_value_next = false;
+            command = None;
+            subcommand_next = false;
             i += 1;
             continue;
         }
@@ -67,10 +91,24 @@ pub(crate) fn marks(line: &[u8], known: &dyn Fn(&[u8]) -> bool) -> Vec<u8> {
             continue;
         }
         if after_sudo && plain.first() == Some(&b'-') {
+            marks[start..i].fill(OPTION);
             sudo_value_next = SUDO_VALUE_OPTIONS.contains(&plain.as_slice());
             continue;
         }
         if !command_position || after_redirect {
+            // Options (`-v`) leave the subcommand slot open for the next word.
+            let mut subcommand = false;
+            if subcommand_next && plain.first() != Some(&b'-') {
+                subcommand_next = false;
+                subcommand = command
+                    .as_deref()
+                    .is_some_and(|cmd| is_subcommand(cmd, &plain));
+            }
+            if subcommand {
+                marks[start..i].fill(SUBCOMMAND);
+            } else if let Some(mark) = argument_mark(raw, &plain, is_path) {
+                marks[start..i].fill(mark);
+            }
             after_redirect = false;
             command_position = false;
             after_sudo = false;
@@ -99,8 +137,67 @@ pub(crate) fn marks(line: &[u8], known: &dyn Fn(&[u8]) -> bool) -> Vec<u8> {
         let code = if known(&plain) { GREEN } else { RED };
         marks[start..i].fill(code);
         command_position = false;
+        command = Some(plain.clone());
+        subcommand_next = true;
     }
     marks
+}
+
+/// The color of an argument. Quotes come first, so a quoted path is quoted.
+/// Then options, then existing paths. Anything else stays plain.
+fn argument_mark(raw: &[u8], plain: &[u8], is_path: &dyn Fn(&[u8]) -> bool) -> Option<u8> {
+    if matches!(raw.first(), Some(b'\'' | b'"')) {
+        Some(QUOTE)
+    } else if plain.len() > 1 && plain[0] == b'-' {
+        Some(OPTION)
+    } else if !plain.is_empty() && is_path(plain) {
+        Some(FILE)
+    } else {
+        None
+    }
+}
+
+/// What the highlighter knows about the shell, taken once per editor entry.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Known {
+    /// Commands that can be run.
+    pub(crate) names: ShellSet<Vec<u8>>,
+    /// For each command with a manifest that has subcommands, its subcommands.
+    /// An alias maps to the subcommands of the command it runs.
+    pub(crate) subcommands: ShellMap<Vec<u8>, ShellSet<Vec<u8>>>,
+}
+
+/// Takes the command names and subcommands once per editor entry.
+pub(crate) fn known(shell: &Shell) -> Known {
+    Known {
+        names: command_names(shell),
+        subcommands: subcommand_names(shell),
+    }
+}
+
+fn subcommand_names(shell: &Shell) -> ShellMap<Vec<u8>, ShellSet<Vec<u8>>> {
+    let user = manifest::user_dir(shell);
+    let mut map: ShellMap<Vec<u8>, ShellSet<Vec<u8>>> = ShellMap::default();
+    for name in manifest::names(user.as_deref()) {
+        let Some(node) = manifest::load(&name, user.as_deref()) else {
+            continue;
+        };
+        if node.subcommands.is_empty() {
+            continue;
+        }
+        let set: ShellSet<Vec<u8>> = node.subcommands.iter().map(|(n, _)| n.clone()).collect();
+        map.insert(name, set);
+    }
+    let aliases: Vec<Vec<u8>> = shell.aliases().keys().map(|k| k.to_vec()).collect();
+    for alias in aliases {
+        let (target, _) = manifest::expand_aliases(&alias, Vec::new(), |name| {
+            shell.aliases().get(name).map(|value| &value[..])
+        });
+        if let Some(set) = map.get(&target).cloned() {
+            map.insert(alias, set);
+        }
+    }
+    map
 }
 
 /// The names that count as known commands: builtins, functions, aliases, and
@@ -207,9 +304,19 @@ mod tests {
         move |name: &[u8]| names.iter().any(|n| n.as_bytes() == name)
     }
 
-    /// Renders each marked run as `[code:word]` so tests read easily.
+    /// Renders each marked run as `[code:word]` so tests read easily. No word
+    /// names a path.
     fn show(line: &[u8], known: &dyn Fn(&[u8]) -> bool) -> Vec<u8> {
-        let marks = marks(line, known);
+        show_with(line, known, &|_| false, &|_, _| false)
+    }
+
+    fn show_with(
+        line: &[u8],
+        known: &dyn Fn(&[u8]) -> bool,
+        is_path: &dyn Fn(&[u8]) -> bool,
+        is_subcommand: &dyn Fn(&[u8], &[u8]) -> bool,
+    ) -> Vec<u8> {
+        let marks = marks(line, known, is_path, is_subcommand);
         let mut out = Vec::new();
         let mut i = 0;
         while i < line.len() {
@@ -231,8 +338,28 @@ mod tests {
                     out.extend_from_slice(text);
                     out.push(b']');
                 }
-                _ => {
+                SUBCOMMAND => {
+                    out.extend_from_slice(b"[s:");
+                    out.extend_from_slice(text);
+                    out.push(b']');
+                }
+                BLUE => {
                     out.extend_from_slice(b"[b:");
+                    out.extend_from_slice(text);
+                    out.push(b']');
+                }
+                OPTION => {
+                    out.extend_from_slice(b"[o:");
+                    out.extend_from_slice(text);
+                    out.push(b']');
+                }
+                FILE => {
+                    out.extend_from_slice(b"[f:");
+                    out.extend_from_slice(text);
+                    out.push(b']');
+                }
+                _ => {
+                    out.extend_from_slice(b"[q:");
                     out.extend_from_slice(text);
                     out.push(b']');
                 }
@@ -245,8 +372,8 @@ mod tests {
     #[test]
     fn command_is_green_when_known_and_red_otherwise() {
         let known = known_set(&["ls"]);
-        assert_eq!(show(b"ls -l", &known), b"[g:ls] -l");
-        assert_eq!(show(b"nope -l", &known), b"[r:nope] -l");
+        assert_eq!(show(b"ls -l", &known), b"[g:ls] [o:-l]");
+        assert_eq!(show(b"nope -l", &known), b"[r:nope] [o:-l]");
     }
 
     #[test]
@@ -259,8 +386,11 @@ mod tests {
     #[test]
     fn sudo_options_and_their_values_are_skipped() {
         let known = known_set(&["ls"]);
-        assert_eq!(show(b"sudo -u root ls", &known), b"[b:sudo] -u root [g:ls]");
-        assert_eq!(show(b"sudo -E ls", &known), b"[b:sudo] -E [g:ls]");
+        assert_eq!(
+            show(b"sudo -u root ls", &known),
+            b"[b:sudo] [o:-u] root [g:ls]"
+        );
+        assert_eq!(show(b"sudo -E ls", &known), b"[b:sudo] [o:-E] [g:ls]");
     }
 
     #[test]
@@ -292,6 +422,64 @@ mod tests {
     fn marks_match_the_line_length() {
         let known = known_set(&[]);
         let line = "echo 'é' | cat".as_bytes();
-        assert_eq!(marks(line, &known).len(), line.len());
+        assert_eq!(
+            marks(line, &known, &|_| false, &|_, _| false).len(),
+            line.len()
+        );
+    }
+
+    #[test]
+    fn options_are_colored_as_options() {
+        let known = known_set(&["ls"]);
+        assert_eq!(show(b"ls -l --all", &known), b"[g:ls] [o:-l] [o:--all]");
+        assert_eq!(show(b"ls - x", &known), b"[g:ls] - x");
+    }
+
+    #[test]
+    fn quoted_arguments_are_colored_as_quotes() {
+        let known = known_set(&["echo"]);
+        assert_eq!(
+            show(b"echo 'a b' \"c\"", &known),
+            b"[g:echo] [q:'a b'] [q:\"c\"]"
+        );
+    }
+
+    #[test]
+    fn arguments_that_name_a_path_are_files() {
+        let known = known_set(&["cat"]);
+        let paths = |word: &[u8]| word == b"Cargo.toml";
+        assert_eq!(
+            show_with(b"cat Cargo.toml nope", &known, &paths, &|_, _| false),
+            b"[g:cat] [f:Cargo.toml] nope"
+        );
+    }
+
+    #[test]
+    fn sudo_options_are_colored_as_options() {
+        let known = known_set(&["ls"]);
+        assert_eq!(
+            show(b"sudo -E ls -l", &known),
+            b"[b:sudo] [o:-E] [g:ls] [o:-l]"
+        );
+    }
+
+    #[test]
+    fn subcommands_are_colored_after_their_command() {
+        let known = known_set(&["paxel"]);
+        let subs = |cmd: &[u8], word: &[u8]| cmd == b"paxel" && word == b"install";
+        assert_eq!(
+            show_with(b"paxel install -v", &known, &|_| false, &subs),
+            b"[g:paxel] [s:install] [o:-v]"
+        );
+        // An option before the subcommand does not use up the subcommand slot.
+        assert_eq!(
+            show_with(b"paxel -v install", &known, &|_| false, &subs),
+            b"[g:paxel] [o:-v] [s:install]"
+        );
+        // Only the first argument can be a subcommand.
+        assert_eq!(
+            show_with(b"paxel nope install", &known, &|_| false, &subs),
+            b"[g:paxel] nope install"
+        );
     }
 }

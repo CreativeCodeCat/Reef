@@ -30,6 +30,17 @@ pub(crate) struct YankArgState {
     pub(super) last_insert_len: usize,
 }
 
+/// The candidates of an ambiguous completion. Each Tab after the first swaps
+/// the word at `word_start` for the next entry in `words`.
+#[derive(Clone, Debug)]
+pub(crate) struct CompleteCycle {
+    pub(super) word_start: usize,
+    /// Each candidate, already quoted for the buffer.
+    pub(super) words: Vec<Vec<u8>>,
+    /// The entry in `words` that is in the buffer now.
+    pub(super) index: usize,
+}
+
 #[derive(Clone, Debug)]
 pub(crate) struct EditState {
     pub(super) buf: Vec<u8>,
@@ -39,6 +50,8 @@ pub(crate) struct EditState {
     pub(super) hist_index: Option<usize>,
     pub(super) edit_line: Vec<u8>,
     pub(super) last_fn: Option<Command>,
+    /// Set by an ambiguous completion; see [`CompleteCycle`].
+    pub(super) complete_cycle: Option<CompleteCycle>,
     pub(super) yank_last_arg: Option<YankArgState>,
     pub(super) erase_char: u8,
     pub(super) paste_group: Option<Vec<u8>>,
@@ -68,6 +81,7 @@ impl EditState {
             hist_index: None,
             edit_line: Vec::new(),
             last_fn: None,
+            complete_cycle: None,
             yank_last_arg: None,
             erase_char,
             paste_group: None,

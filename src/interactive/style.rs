@@ -2,20 +2,22 @@
 //! by `~/.config/reef/style`, read once at startup.
 //!
 //! The names follow Reef's `style.reef`. `reef_style_command` colors a command
-//! that exists, `reef_style_error` one that does not, and `reef_style_sudo`
-//! the `sudo` word. Each holds a style string such as `fg=#59fff9` or
+//! that exists, `reef_style_error` one that does not, `reef_style_sudo` the
+//! `sudo` word, `reef_style_option` an option argument, `reef_style_file` an
+//! argument that names an existing path, `reef_style_quote` a quoted
+//! argument, and `reef_style_subcommand` a subcommand. Each holds a style string such as `fg=#59fff9` or
 //! `ul=curly,ul_color=#ff5959`. If the file defines a `reef_style` function,
 //! as `style.reef` does, Reef calls it after reading the file.
 //!
-//! The other roles in `style.reef` (`reserved`, `quote`, `option`, and so on)
-//! are not used yet. This build does not highlight those parts of a line.
+//! The other roles in `style.reef` (`reserved`, `operator`, and so on) are not
+//! used yet. This build does not highlight those parts of a line.
 
 use std::sync::OnceLock;
 
 use crate::bstr::ByteWriter;
 use crate::shell::state::Shell;
 
-use super::highlight::{BLUE, GREEN, RED};
+use super::highlight::{BLUE, FILE, GREEN, OPTION, QUOTE, RED, SUBCOMMAND};
 use super::user_config;
 
 /// The escape sequence that starts the color of each highlighted word.
@@ -23,6 +25,10 @@ pub(crate) struct Palette {
     command: Vec<u8>,
     error: Vec<u8>,
     sudo: Vec<u8>,
+    option: Vec<u8>,
+    file: Vec<u8>,
+    quote: Vec<u8>,
+    subcommand: Vec<u8>,
 }
 
 static PALETTE: OnceLock<Palette> = OnceLock::new();
@@ -33,6 +39,10 @@ impl Palette {
             command: b"\x1b[32m".to_vec(),
             error: b"\x1b[31m".to_vec(),
             sudo: b"\x1b[34m".to_vec(),
+            option: b"\x1b[36m".to_vec(),
+            file: b"\x1b[35m".to_vec(),
+            quote: b"\x1b[33m".to_vec(),
+            subcommand: b"\x1b[1m".to_vec(),
         }
     }
 
@@ -42,6 +52,10 @@ impl Palette {
             GREEN => &self.command,
             RED => &self.error,
             BLUE => &self.sudo,
+            OPTION => &self.option,
+            FILE => &self.file,
+            QUOTE => &self.quote,
+            SUBCOMMAND => &self.subcommand,
             _ => &[],
         }
     }
@@ -64,6 +78,10 @@ pub(crate) fn load(shell: &mut Shell) {
         command: role(shell, b"reef_style_command").unwrap_or(defaults.command),
         error: role(shell, b"reef_style_error").unwrap_or(defaults.error),
         sudo: role(shell, b"reef_style_sudo").unwrap_or(defaults.sudo),
+        option: role(shell, b"reef_style_option").unwrap_or(defaults.option),
+        file: role(shell, b"reef_style_file").unwrap_or(defaults.file),
+        quote: role(shell, b"reef_style_quote").unwrap_or(defaults.quote),
+        subcommand: role(shell, b"reef_style_subcommand").unwrap_or(defaults.subcommand),
     };
     let _ = PALETTE.set(palette);
 }
@@ -272,6 +290,10 @@ mod tests {
         assert_eq!(defaults.for_mark(GREEN), b"\x1b[32m");
         assert_eq!(defaults.for_mark(RED), b"\x1b[31m");
         assert_eq!(defaults.for_mark(BLUE), b"\x1b[34m");
+        assert_eq!(defaults.for_mark(OPTION), b"\x1b[36m");
+        assert_eq!(defaults.for_mark(FILE), b"\x1b[35m");
+        assert_eq!(defaults.for_mark(QUOTE), b"\x1b[33m");
+        assert_eq!(defaults.for_mark(SUBCOMMAND), b"\x1b[1m");
         assert_eq!(defaults.for_mark(super::super::highlight::PLAIN), b"");
     }
 }
