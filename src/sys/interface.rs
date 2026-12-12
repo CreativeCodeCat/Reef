@@ -486,6 +486,15 @@ pub(super) fn mkfifo(path: *const c_char, mode: libc::mode_t) -> c_int {
 }
 
 #[cfg(not(test))]
+pub(super) fn mkdir(path: *const c_char, mode: libc::mode_t) -> c_int {
+    unsafe { libc::mkdir(path, mode) }
+}
+#[cfg(test)]
+pub(super) fn mkdir(path: *const c_char, mode: libc::mode_t) -> c_int {
+    super::test_support::trace_mkdir(path, mode)
+}
+
+#[cfg(not(test))]
 pub(super) fn fork() -> Pid {
     unsafe { libc::fork() }
 }

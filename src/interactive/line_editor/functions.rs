@@ -7,6 +7,7 @@
 //! PTY integration tests in `tests/integration/emacs_mode.rs`.
 
 use crate::hash::ShellSet;
+use crate::interactive::manifest;
 use crate::shell::state::Shell;
 use crate::sys;
 
@@ -1022,6 +1023,9 @@ enum CompletionKind {
     /// First-word command completion (builtins, aliases, functions,
     /// PATH executables). Inserted as-is.
     Command,
+    /// A word from a completion manifest: a subcommand, an option, or a
+    /// value. Quoted like a filename, but never gets a directory slash.
+    Word,
 }
 
 /// One candidate for display / replacement. The `word` is what replaces
@@ -1076,7 +1080,18 @@ fn do_complete(shell: &mut Shell, state: &mut EditState, out: &mut Outcome) {
 
     let is_first_word = is_command_position(&state.buf, word_start, shell.options.bash_procsub);
 
-    let (mut candidates, kind) = gather_candidates(shell, &matching_prefix, is_first_word);
+    // Only the text before the word counts. In a quoted mode the word
+    // starts one byte past the open quote, which belongs to the word.
+    let before = match mode {
+        QuoteMode::Bsquote => &state.buf[..word_start],
+        QuoteMode::Dquote | QuoteMode::Squote => &state.buf[..word_start - 1],
+    };
+    let (mut candidates, kind) = if is_first_word {
+        gather_candidates(shell, &matching_prefix, is_first_word)
+    } else {
+        manifest_candidates(shell, before, &matching_prefix)
+            .unwrap_or_else(|| gather_candidates(shell, &matching_prefix, is_first_word))
+    };
     if candidates.is_empty() {
         out.bell = true;
         return;
@@ -1131,7 +1146,9 @@ fn do_complete(shell: &mut Shell, state: &mut EditState, out: &mut Outcome) {
 fn requote_for_kind(word: &[u8], kind: CompletionKind, mode: QuoteMode) -> Vec<u8> {
     match kind {
         CompletionKind::Variable | CompletionKind::BraceVariable => word.to_vec(),
-        CompletionKind::Path | CompletionKind::Command => quote_filename(word, mode),
+        CompletionKind::Path | CompletionKind::Command | CompletionKind::Word => {
+            quote_filename(word, mode)
+        }
     }
 }
 
@@ -1273,6 +1290,59 @@ fn terminal_columns() -> usize {
         return n;
     }
     80
+}
+
+/// Candidates from the completion manifest of the command that `before`
+/// ends in, for the argument word `prefix`. `None` when the manifest does not
+/// describe this word: the command has no manifest, the word is a
+/// variable or tilde form, or it is a bare `~user`. The caller then falls
+/// back to the generic completers.
+fn manifest_candidates(
+    shell: &Shell,
+    before: &[u8],
+    prefix: &[u8],
+) -> Option<(Vec<Candidate>, CompletionKind)> {
+    if matches!(prefix.first(), Some(b'$' | b'`')) {
+        return None;
+    }
+    if prefix.starts_with(b"~") && !prefix.starts_with(b"~/") {
+        return None;
+    }
+    let (name, args) = manifest::command_words(before)?;
+    let node = manifest::load(&name, manifest::user_dir(shell).as_deref())?;
+    let offer = manifest::offer(&node, &args, prefix);
+
+    let mut cands: Vec<Candidate> = Vec::new();
+    if let Some(paths) = offer.paths {
+        // `~/` is expanded here, as the generic path completer does.
+        let expanded;
+        let lookup = match (prefix.strip_prefix(b"~/"), shell.get_var(b"HOME")) {
+            (Some(rest), Some(home)) => {
+                let mut full = home.to_vec();
+                full.push(b'/');
+                full.extend_from_slice(rest);
+                expanded = full;
+                expanded.as_slice()
+            }
+            _ => prefix,
+        };
+        for cand in complete_path_candidates(lookup) {
+            if paths == manifest::PathKind::Directories && !is_dir_candidate(&cand.word) {
+                continue;
+            }
+            cands.push(cand);
+        }
+    }
+    cands.extend(offer.words.into_iter().map(|word| Candidate {
+        display: word.clone(),
+        word,
+    }));
+    let kind = if offer.paths.is_some() {
+        CompletionKind::Path
+    } else {
+        CompletionKind::Word
+    };
+    Some((cands, kind))
 }
 
 fn gather_candidates(

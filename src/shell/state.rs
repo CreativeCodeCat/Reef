@@ -66,6 +66,10 @@ pub(crate) struct Shell {
     /// Show the built-in prompt while `ps1_seeded` holds. Set by the
     /// interactive loop only, so scripts and tests keep `PS1`.
     pub(crate) reef_prompt: bool,
+    /// Append each finished interactive command to the structured record
+    /// file. Set by the interactive loop only, so tests make no record
+    /// syscalls.
+    pub(crate) record_commands: bool,
     /// `PS1` still holds the value startup gave it. Cleared when a user
     /// sets or unsets `PS1`.
     pub(crate) ps1_seeded: bool,

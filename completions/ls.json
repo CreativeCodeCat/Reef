@@ -1,0 +1,16 @@
+{
+  "options": [
+    {"names": ["-a", "--all"]},
+    {"names": ["-A", "--almost-all"]},
+    {"names": ["-d", "--directory"]},
+    {"names": ["-h", "--human-readable"]},
+    {"names": ["-l"]},
+    {"names": ["-R", "--recursive"]},
+    {"names": ["-r", "--reverse"]},
+    {"names": ["-S"]},
+    {"names": ["-t"]},
+    {"names": ["-1"]},
+    {"names": ["--color"], "value": ["always", "auto", "never"]}
+  ],
+  "args": "files"
+}

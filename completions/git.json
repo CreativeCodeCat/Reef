@@ -1,0 +1,176 @@
+{
+  "options": [
+    {"names": ["-C"], "value": "directories"},
+    {"names": ["-c"], "value": "none"},
+    {"names": ["--no-pager"]},
+    {"names": ["--version"]},
+    {"names": ["--help"]}
+  ],
+  "subcommands": {
+    "add": {
+      "options": [
+        {"names": ["-A", "--all"]},
+        {"names": ["-f", "--force"]},
+        {"names": ["-i", "--interactive"]},
+        {"names": ["-p", "--patch"]},
+        {"names": ["-u", "--update"]},
+        {"names": ["-v", "--verbose"]}
+      ],
+      "args": "files"
+    },
+    "branch": {
+      "options": [
+        {"names": ["-a", "--all"]},
+        {"names": ["-d", "--delete"]},
+        {"names": ["-D"]},
+        {"names": ["-m", "--move"]},
+        {"names": ["-r", "--remotes"]},
+        {"names": ["-v", "--verbose"]}
+      ]
+    },
+    "checkout": {
+      "options": [
+        {"names": ["-b"], "value": "none"},
+        {"names": ["-B"], "value": "none"},
+        {"names": ["-f", "--force"]},
+        {"names": ["-q", "--quiet"]}
+      ],
+      "args": "files"
+    },
+    "clone": {
+      "options": [
+        {"names": ["--depth"], "value": "none"},
+        {"names": ["-q", "--quiet"]}
+      ],
+      "args": "directories"
+    },
+    "commit": {
+      "options": [
+        {"names": ["-a", "--all"]},
+        {"names": ["--amend"]},
+        {"names": ["-m", "--message"], "value": "none"},
+        {"names": ["-n", "--no-verify"]},
+        {"names": ["-q", "--quiet"]},
+        {"names": ["-v", "--verbose"]}
+      ],
+      "args": "files"
+    },
+    "diff": {
+      "options": [
+        {"names": ["--cached", "--staged"]},
+        {"names": ["--stat"]},
+        {"names": ["--name-only"]}
+      ],
+      "args": "files"
+    },
+    "fetch": {
+      "options": [
+        {"names": ["--all"]},
+        {"names": ["-p", "--prune"]}
+      ]
+    },
+    "init": {
+      "options": [
+        {"names": ["-q", "--quiet"]}
+      ],
+      "args": "directories"
+    },
+    "log": {
+      "options": [
+        {"names": ["--oneline"]},
+        {"names": ["--graph"]},
+        {"names": ["-n"], "value": "none"},
+        {"names": ["-p", "--patch"]},
+        {"names": ["--stat"]}
+      ]
+    },
+    "merge": {
+      "options": [
+        {"names": ["--abort"]},
+        {"names": ["--no-ff"]},
+        {"names": ["--squash"]}
+      ]
+    },
+    "mv": {
+      "options": [
+        {"names": ["-f", "--force"]},
+        {"names": ["-k"]}
+      ],
+      "args": "files"
+    },
+    "pull": {
+      "options": [
+        {"names": ["--rebase"]},
+        {"names": ["--ff-only"]}
+      ]
+    },
+    "push": {
+      "options": [
+        {"names": ["-f", "--force"]},
+        {"names": ["-u", "--set-upstream"]},
+        {"names": ["--tags"]},
+        {"names": ["--force-with-lease"]}
+      ]
+    },
+    "rebase": {
+      "options": [
+        {"names": ["--abort"]},
+        {"names": ["--continue"]},
+        {"names": ["-i", "--interactive"]},
+        {"names": ["--skip"]}
+      ]
+    },
+    "reset": {
+      "options": [
+        {"names": ["--hard"]},
+        {"names": ["--mixed"]},
+        {"names": ["--soft"]}
+      ],
+      "args": "files"
+    },
+    "restore": {
+      "options": [
+        {"names": ["--staged"]},
+        {"names": ["--worktree"]}
+      ],
+      "args": "files"
+    },
+    "rm": {
+      "options": [
+        {"names": ["-f", "--force"]},
+        {"names": ["-r"]},
+        {"names": ["--cached"]}
+      ],
+      "args": "files"
+    },
+    "show": {
+      "options": [
+        {"names": ["--stat"]}
+      ]
+    },
+    "stash": {
+      "options": []
+    },
+    "status": {
+      "options": [
+        {"names": ["-s", "--short"]},
+        {"names": ["-b", "--branch"]},
+        {"names": ["--ignored"]}
+      ]
+    },
+    "switch": {
+      "options": [
+        {"names": ["-c", "--create"], "value": "none"},
+        {"names": ["-f", "--force"]}
+      ]
+    },
+    "tag": {
+      "options": [
+        {"names": ["-a"]},
+        {"names": ["-d", "--delete"]},
+        {"names": ["-l", "--list"]},
+        {"names": ["-m", "--message"], "value": "none"}
+      ]
+    }
+  }
+}

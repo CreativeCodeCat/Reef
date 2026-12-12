@@ -141,6 +141,14 @@ pub fn spawn_reef_pty(extra_env: &[(&str, &str)]) -> Option<PtyChild> {
         // exercise cross-session persistence point `HISTFILE` at a
         // temp file via `extra_env`.
         .env("HISTFILE", "/dev/null")
+        // The same goes for the structured command records under
+        // `$XDG_STATE_HOME` and the user's completion manifests under
+        // `$XDG_CONFIG_HOME`. `/dev/null` is not a directory, so no
+        // record file can be created and no user manifest is found,
+        // and the shipped manifests apply. Tests that need either point
+        // the variable at a temp directory via `extra_env`.
+        .env("XDG_STATE_HOME", "/dev/null")
+        .env("XDG_CONFIG_HOME", "/dev/null")
         // Reef replaces an unset `PS1` with its built-in prompt. The
         // tests match the POSIX `$ ` prompt, so set `PS1` here. A
         // `PS1` from the environment counts as the user's own, which

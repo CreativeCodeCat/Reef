@@ -5,17 +5,21 @@ use crate::sys;
 mod editor;
 pub(crate) mod highlight;
 mod history;
+mod json;
 mod key_bindings;
 pub(crate) mod keys;
 pub(crate) mod line_editor;
 mod mail;
+pub(crate) mod manifest;
 pub(crate) mod notify;
 pub(crate) mod prompt;
 mod prompt_expand;
 mod prompt_git;
+pub(crate) mod record;
 mod reef_prompt;
 mod repl;
 mod startup;
+mod style;
 mod user_config;
 
 fn remove_file_bytes(path: &[u8]) {
@@ -43,10 +47,13 @@ pub(crate) fn run(shell: &mut Shell) -> Result<i32, ShellError> {
     // `HISTSIZE` is already in effect.
     history::load_history(shell);
     key_bindings::load_user_file(shell);
-    // The prompt file can set `PS1`, which turns the built-in prompt off.
+    // The prompt file can turn the built-in prompt on with `REEF_PROMPT=reef`.
+    // Without it, and with `PS1` left at its POSIX default, the prompt is `$ `.
     user_config::load(shell, b"prompt");
-    shell.reef_prompt = true;
+    shell.reef_prompt = shell.get_var(b"REEF_PROMPT") == Some(b"reef".as_slice());
+    shell.record_commands = true;
     set_sudo_prompt(shell);
+    style::load(shell);
     shell.highlight_commands = true;
     repl::run_loop(shell)
 }

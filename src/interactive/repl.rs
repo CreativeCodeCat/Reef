@@ -2,6 +2,7 @@ use super::history::append_history;
 use super::mail::{check_mail, command_is_fc};
 use super::notify::{drain_pending_notifications, format_notification, write_notification};
 use super::prompt::{expand_prompt, read_line, write_prompt};
+use super::record;
 use crate::bstr::BStrExt;
 use crate::shell::error::ShellError;
 use crate::shell::state::Shell;
@@ -26,6 +27,9 @@ pub(super) fn run_loop(shell: &mut Shell) -> Result<i32, ShellError> {
     // `EINTR`-handling helper.
     let _ = sys::process::install_shell_signal_handler(sys::constants::SIGCHLD);
 
+    let session = shell
+        .record_commands
+        .then(|| record::session_id(sys::time::wall_clock_secs()));
     let mut accumulated = Vec::<u8>::new();
     loop {
         // Drain any notifications that were queued by the editor's
@@ -160,7 +164,33 @@ pub(super) fn run_loop(shell: &mut Shell) -> Result<i32, ShellError> {
         // "regardless of whether that line contains a syntactically
         // valid command" clause. It wraps modulo 2^63 on overflow
         // (practically unreachable).
+        let timing = session.as_ref().map(|_| {
+            (
+                sys::time::wall_clock_secs(),
+                sys::time::monotonic_clock_ns(),
+            )
+        });
         let exec_result = shell.execute_string(&source);
+        if let (Some(session), Some((started_at, started_ns))) = (&session, timing) {
+            let status = match &exec_result {
+                Ok(status) => *status,
+                Err(error) => error.exit_status(),
+            };
+            let elapsed_ns = sys::time::monotonic_clock_ns().saturating_sub(started_ns);
+            let cwd = shell.get_var(b"PWD").unwrap_or_default().to_vec();
+            record::append(
+                shell,
+                &record::Record {
+                    timestamp: started_at,
+                    duration_ms: elapsed_ns / 1_000_000,
+                    status,
+                    host: &record::host_name(),
+                    session,
+                    cwd: &cwd,
+                    command: trimmed,
+                },
+            );
+        }
         shell.session_command_counter =
             shell.session_command_counter.wrapping_add(1) & 0x7FFF_FFFF_FFFF_FFFF;
         match exec_result {

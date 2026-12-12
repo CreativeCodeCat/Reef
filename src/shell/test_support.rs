@@ -41,6 +41,7 @@ pub fn test_shell() -> Shell {
     Shell {
         highlight_commands: false,
         reef_prompt: false,
+        record_commands: false,
         ps1_seeded: false,
         options,
         shell_name: b"reef"[..].into(),

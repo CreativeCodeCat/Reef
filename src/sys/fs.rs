@@ -218,6 +218,37 @@ pub(crate) fn make_fifo(path: &[u8], mode: mode_t) -> SysResult<()> {
     }
 }
 
+/// Create one directory. Fails with `EEXIST` if it already exists.
+pub(crate) fn make_dir(path: &[u8], mode: mode_t) -> SysResult<()> {
+    let c_path = to_cstring(path)?;
+    let result = interface::mkdir(c_path.as_ptr(), mode);
+    if result == 0 {
+        Ok(())
+    } else {
+        Err(last_error())
+    }
+}
+
+/// Create `path` and any missing parents, like `mkdir -p`. Existing
+/// directories are accepted; the first real failure is returned.
+pub(crate) fn create_dir_all(path: &[u8], mode: mode_t) -> SysResult<()> {
+    for end in 1..=path.len() {
+        if end != path.len() && path[end] != b'/' {
+            continue;
+        }
+        let prefix = &path[..end];
+        if is_directory(prefix) {
+            continue;
+        }
+        match make_dir(prefix, mode) {
+            Ok(()) => {}
+            Err(SysError::Errno(libc::EEXIST)) if is_directory(prefix) => {}
+            Err(err) => return Err(err),
+        }
+    }
+    Ok(())
+}
+
 /// Probe whether `/dev/fd/N` actually reflects the calling process's
 /// open file descriptors — i.e. whether opening `/dev/fd/N` for any
 /// `N` we currently own gives us back the same kernel description.

@@ -1,0 +1,21 @@
+{
+  "options": [
+    {"names": ["-E", "--extended-regexp"]},
+    {"names": ["-F", "--fixed-strings"]},
+    {"names": ["-G", "--basic-regexp"]},
+    {"names": ["-c", "--count"]},
+    {"names": ["-e", "--regexp"], "value": "none"},
+    {"names": ["-f", "--file"], "value": "files"},
+    {"names": ["-H", "--with-filename"]},
+    {"names": ["-h", "--no-filename"]},
+    {"names": ["-i", "--ignore-case"]},
+    {"names": ["-l", "--files-with-matches"]},
+    {"names": ["-n", "--line-number"]},
+    {"names": ["-r", "-R", "--recursive"]},
+    {"names": ["-v", "--invert-match"]},
+    {"names": ["-w", "--word-regexp"]},
+    {"names": ["-x", "--line-regexp"]},
+    {"names": ["--include"], "value": "files"}
+  ],
+  "args": "files"
+}

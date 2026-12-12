@@ -73,6 +73,12 @@ pub(crate) fn process_times() -> SysResult<ProcessTimes> {
     })
 }
 
+/// Seconds since the Unix epoch, from the wall clock.
+pub(crate) fn wall_clock_secs() -> u64 {
+    let secs = unsafe { libc::time(std::ptr::null_mut()) };
+    u64::try_from(secs).unwrap_or(0)
+}
+
 pub(crate) fn monotonic_clock_ns() -> u64 {
     interface::monotonic_clock_ns()
 }
@@ -115,6 +121,17 @@ pub(crate) fn local_time_now() -> LocalTime {
         }
         LocalTime { raw }
     }
+}
+
+/// Break down the local wall-clock time of `epoch_secs` (seconds since the
+/// Unix epoch), as `localtime_r(3)` does.
+pub(crate) fn local_time_at(epoch_secs: u64) -> LocalTime {
+    let epoch = libc::time_t::try_from(epoch_secs).unwrap_or(libc::time_t::MAX);
+    let mut raw = unsafe { std::mem::zeroed::<libc::tm>() };
+    unsafe {
+        libc::localtime_r(&epoch as *const libc::time_t, &mut raw as *mut libc::tm);
+    }
+    LocalTime { raw }
 }
 
 /// Render `tm` into a byte buffer using `strftime(3)` with `format`.

@@ -5,18 +5,30 @@
 //! * `history -g TEXT` lists the entries that contain TEXT, newest first.
 //! * `history -c` clears the in-memory history. The history file is not
 //!   changed.
+//! * `history -r` lists the command records in `$XDG_STATE_HOME/reef/history.tsv`,
+//!   oldest first, with their time, duration, status, and directory.
+//!   `history -r N` lists the last N records, and `history -r -g TEXT`
+//!   lists the records whose command contains TEXT, newest first.
 //!
-//! Entries are numbered the same way `fc -l` numbers them.
+//! Entries are numbered the same way `fc -l` numbers them. Records are
+//! numbered by their line in the file.
 
 use super::{BuiltinOutcome, diag_status, write_stdout_line};
 use crate::bstr::{ByteWriter, parse_i64};
+use crate::interactive::record::{self, Stored};
 use crate::shell::error::ShellError;
 use crate::shell::state::Shell;
+use crate::sys;
 
-const USAGE: &[u8] = b"history: usage: history [N | -g TEXT | -c]";
+const USAGE: &[u8] = b"history: usage: history [N | -g TEXT | -c | -r [N | -g TEXT]]";
 
 pub(super) fn history(shell: &mut Shell, argv: &[Vec<u8>]) -> Result<BuiltinOutcome, ShellError> {
     let args = &argv[1..];
+    if let Some((flag, rest)) = args.split_first()
+        && flag == b"-r"
+    {
+        return records_view(shell, rest);
+    }
     match args {
         [] => {
             let lines = shell.history();
@@ -49,6 +61,80 @@ pub(super) fn history(shell: &mut Shell, argv: &[Vec<u8>]) -> Result<BuiltinOutc
         },
         _ => Ok(diag_status(shell, 2, USAGE)),
     }
+}
+
+/// The `-r` view of the record file. Its arguments are the same as the
+/// in-memory list's, except that `-c` is not accepted.
+fn records_view(shell: &mut Shell, args: &[Vec<u8>]) -> Result<BuiltinOutcome, ShellError> {
+    let records = record::load(shell);
+    match args {
+        [] => {
+            list_records(&records, 0..records.len());
+            Ok(BuiltinOutcome::Status(0))
+        }
+        [flag, text] if flag == b"-g" => {
+            for index in records_newest_first(&records, text) {
+                print_record(index, &records[index]);
+            }
+            Ok(BuiltinOutcome::Status(0))
+        }
+        [flag] if flag == b"-g" => Ok(diag_status(
+            shell,
+            2,
+            b"history: -g requires a search string",
+        )),
+        [flag] if flag == b"-c" => Ok(diag_status(shell, 2, USAGE)),
+        [count] => match parse_i64(count) {
+            Some(n) if n >= 0 => {
+                list_records(&records, last_range(records.len(), n as usize));
+                Ok(BuiltinOutcome::Status(0))
+            }
+            _ => Ok(diag_status(shell, 1, &numeric_error(count))),
+        },
+        _ => Ok(diag_status(shell, 2, USAGE)),
+    }
+}
+
+fn list_records(records: &[Stored], range: std::ops::Range<usize>) {
+    for index in range {
+        print_record(index, &records[index]);
+    }
+}
+
+fn print_record(index: usize, record: &Stored) {
+    let line = record_line(index, record, &format_time(record.timestamp));
+    write_stdout_line(&line);
+}
+
+/// `NUMBER<TAB>TIME<TAB>DURATIONms<TAB>STATUS<TAB>DIRECTORY<TAB>COMMAND`.
+fn record_line(index: usize, record: &Stored, time: &[u8]) -> Vec<u8> {
+    ByteWriter::new()
+        .usize_val(index + 1)
+        .byte(b'\t')
+        .bytes(time)
+        .byte(b'\t')
+        .u64_val(record.duration_ms)
+        .bytes(b"ms\t")
+        .i32_val(record.status)
+        .byte(b'\t')
+        .bytes(&record.cwd)
+        .byte(b'\t')
+        .bytes(&record.command)
+        .finish()
+}
+
+/// Local `YYYY-MM-DD HH:MM` for a time in seconds since the epoch.
+fn format_time(epoch_secs: u64) -> Vec<u8> {
+    let tm = sys::time::local_time_at(epoch_secs);
+    sys::time::format_strftime(b"%Y-%m-%d %H:%M", &tm, 64)
+}
+
+/// Indexes of the records whose command contains `text`, newest first.
+fn records_newest_first(records: &[Stored], text: &[u8]) -> Vec<usize> {
+    (0..records.len())
+        .rev()
+        .filter(|&i| contains(&records[i].command, text))
+        .collect()
 }
 
 fn numeric_error(arg: &[u8]) -> Vec<u8> {
@@ -117,6 +203,35 @@ mod tests {
     fn search_with_no_match_is_empty() {
         let lines = entries(&["ls"]);
         assert!(search_newest_first(&lines, b"zzz").is_empty());
+    }
+
+    #[test]
+    fn record_lines_put_each_field_in_order() {
+        let stored = Stored {
+            timestamp: 0,
+            duration_ms: 12,
+            status: 1,
+            cwd: b"/tmp".to_vec(),
+            command: b"false".to_vec(),
+        };
+        assert_eq!(
+            record_line(2, &stored, b"1970-01-01 00:00"),
+            b"3\t1970-01-01 00:00\t12ms\t1\t/tmp\tfalse".to_vec()
+        );
+    }
+
+    #[test]
+    fn record_search_returns_matches_newest_first() {
+        let stored = |command: &str| Stored {
+            timestamp: 0,
+            duration_ms: 0,
+            status: 0,
+            cwd: Vec::new(),
+            command: command.as_bytes().to_vec(),
+        };
+        let records = vec![stored("git status"), stored("ls"), stored("git log")];
+        assert_eq!(records_newest_first(&records, b"git"), vec![2, 0]);
+        assert!(records_newest_first(&records, b"zzz").is_empty());
     }
 
     #[test]

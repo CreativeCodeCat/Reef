@@ -3355,3 +3355,133 @@ fn multi_line_ps1_first_line_is_written_once_per_prompt() {
         String::from_utf8_lossy(&out)
     );
 }
+
+/// A completion manifest supplies the subcommands of a command: `git com`
+/// completes to `commit` because the shipped `git.json` lists it.
+#[test]
+fn tab_completes_subcommand_from_manifest() {
+    let Some(mut pty) = spawn_or_skip() else {
+        return;
+    };
+    enable_emacs(&mut pty);
+    pty.send(b"git com\x09");
+    let out = drain_until_contains(&mut pty, b"commit");
+    pty.send(b"\x03");
+    let _ = pty.exit_and_wait();
+    assert!(
+        String::from_utf8_lossy(&out).contains("commit"),
+        "expected `git com` to complete to `commit`: {:?}",
+        String::from_utf8_lossy(&out)
+    );
+}
+
+/// An option name from a manifest completes after a dash.
+#[test]
+fn tab_completes_option_from_manifest() {
+    let Some(mut pty) = spawn_or_skip() else {
+        return;
+    };
+    enable_emacs(&mut pty);
+    pty.send(b"git commit --am\x09");
+    let out = drain_until_contains(&mut pty, b"--amend");
+    pty.send(b"\x03");
+    let _ = pty.exit_and_wait();
+    assert!(
+        String::from_utf8_lossy(&out).contains("--amend"),
+        "expected `--am` to complete to `--amend`: {:?}",
+        String::from_utf8_lossy(&out)
+    );
+}
+
+/// `cd` takes directories only: TAB on a prefix that matches a directory
+/// and a file completes to the directory, and the shell changes into it.
+#[test]
+fn tab_cd_completes_directories_only_from_manifest() {
+    use std::fs;
+    let dir = format!("/tmp/reef-compl-manifest-{}", std::process::id());
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(format!("{dir}/dirB")).expect("mkdir");
+    fs::write(format!("{dir}/dirA"), b"").expect("touch");
+    let Some(mut pty) = spawn_or_skip() else {
+        let _ = fs::remove_dir_all(&dir);
+        return;
+    };
+    enable_emacs(&mut pty);
+    // `dirA` is a file and `dirB` a directory, so `dir` completes to
+    // `dirB/` alone.
+    pty.send(format!("cd {dir}/dir\x09\n").as_bytes());
+    pty.send(b"printf '[%s]\\n' \"$PWD\"\n");
+    let out = drain_until_contains(&mut pty, format!("[{dir}/dirB]").as_bytes());
+    let _ = pty.exit_and_wait();
+    let _ = fs::remove_dir_all(&dir);
+    let text = String::from_utf8_lossy(&out).into_owned();
+    assert!(
+        text.contains(&format!("[{dir}/dirB]")),
+        "expected cd to complete to the directory: {text:?}"
+    );
+}
+
+/// A user manifest in `$XDG_CONFIG_HOME/reef/completions` replaces the
+/// shipped one, and its `args` list completes the arguments of its command.
+#[test]
+fn tab_completes_from_user_manifest() {
+    use std::fs;
+    let config = format!("/tmp/reef-compl-user-{}", std::process::id());
+    let _ = fs::remove_dir_all(&config);
+    fs::create_dir_all(format!("{config}/reef/completions")).expect("mkdir");
+    fs::write(
+        format!("{config}/reef/completions/reeftool.json"),
+        br#"{"args": ["alphaarg", "betaarg"]}"#,
+    )
+    .expect("write manifest");
+    let Some(mut pty) = spawn_reef_pty(&[("XDG_CONFIG_HOME", config.as_str())]) else {
+        let _ = fs::remove_dir_all(&config);
+        return;
+    };
+    enable_emacs(&mut pty);
+    pty.send(b"reeftool al\x09");
+    let out = drain_until_contains(&mut pty, b"alphaarg");
+    pty.send(b"\x03");
+    let _ = pty.exit_and_wait();
+    let _ = fs::remove_dir_all(&config);
+    assert!(
+        String::from_utf8_lossy(&out).contains("alphaarg"),
+        "expected the user manifest to complete `al` to `alphaarg`: {:?}",
+        String::from_utf8_lossy(&out)
+    );
+}
+
+/// Each finished command appends one seven-field record to
+/// `$XDG_STATE_HOME/reef/history.tsv`, with its exit status.
+#[test]
+fn finished_commands_are_recorded_with_status() {
+    use std::fs;
+    let state = format!("/tmp/reef-record-{}", std::process::id());
+    let _ = fs::remove_dir_all(&state);
+    fs::create_dir_all(&state).expect("mkdir");
+    let Some(mut pty) = spawn_reef_pty(&[("XDG_STATE_HOME", state.as_str())]) else {
+        let _ = fs::remove_dir_all(&state);
+        return;
+    };
+    enable_emacs(&mut pty);
+    pty.send(b"true\n");
+    pty.send(b"false\n");
+    pty.send(b"exit 0\n");
+    let _ = pty.wait_with_timeout(Duration::from_secs(5));
+    let file = format!("{state}/reef/history.tsv");
+    let text = fs::read_to_string(&file).unwrap_or_default();
+    let _ = fs::remove_dir_all(&state);
+    let lines: Vec<&str> = text.lines().collect();
+    let line_for = |command: &str| {
+        lines
+            .iter()
+            .find(|line| line.split('\t').next_back() == Some(command))
+            .map(|line| line.split('\t').collect::<Vec<_>>())
+    };
+    let fields = line_for("true").expect("record for `true`");
+    assert_eq!(fields.len(), 7, "seven fields: {fields:?}");
+    assert_eq!(fields[2], "0", "status of `true`");
+    let fields = line_for("false").expect("record for `false`");
+    assert_eq!(fields[2], "1", "status of `false`");
+    assert!(!fields[4].is_empty(), "session is recorded");
+}

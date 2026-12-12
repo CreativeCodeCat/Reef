@@ -1,0 +1,518 @@
+//! Completion manifests: one `NAME.json` per command, describing its
+//! options, subcommands, and arguments. The manifests shipped with Reef
+//! are compiled in. A file of the same name in the user's
+//! `$XDG_CONFIG_HOME/reef/completions/` (or `~/.config/reef/completions/`)
+//! replaces the shipped one. A manifest is read only when its command is
+//! completed.
+//!
+//! A manifest is an object with optional `options`, `subcommands`, and
+//! `args`:
+//!
+//! - `options`: a list of `{"names": ["-m", "--message"]}`. An option with
+//!   a `"value"` takes one value, and `"value"` says what completes there.
+//! - `subcommands`: an object from subcommand name to a manifest of the
+//!   same form.
+//! - `args`: what completes for a positional argument. It is `"files"`,
+//!   `"directories"`, `"none"`, or a list of values.
+
+use super::json::{self, Json};
+use crate::shell::state::Shell;
+use crate::sys;
+
+/// Shipped manifests, by command name.
+const SHIPPED: &[(&[u8], &[u8])] = &[
+    (b"cat", include_bytes!("../../completions/cat.json")),
+    (b"cd", include_bytes!("../../completions/cd.json")),
+    (b"git", include_bytes!("../../completions/git.json")),
+    (b"grep", include_bytes!("../../completions/grep.json")),
+    (b"ls", include_bytes!("../../completions/ls.json")),
+];
+
+/// Operators that end one simple command and start the next.
+const OPERATORS: &[u8] = b"|&;()<>\n";
+
+/// Words that may come before a command name without ending command
+/// position.
+const COMMAND_PREFIXES: &[&[u8]] = &[
+    b"sudo", b"!", b"{", b"if", b"then", b"else", b"elif", b"do", b"while", b"until", b"time",
+];
+
+/// What a position completes to.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) enum Args {
+    /// Nothing is offered.
+    #[default]
+    None,
+    /// File and directory names.
+    Files,
+    /// Directory names.
+    Directories,
+    /// A fixed list.
+    Values(Vec<Vec<u8>>),
+}
+
+/// An option, and the value it takes when it takes one.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct OptionSpec {
+    pub(crate) names: Vec<Vec<u8>>,
+    /// `Some` when the option takes a value, and what that value completes to.
+    pub(crate) value: Option<Args>,
+}
+
+/// The options, subcommands, and arguments of one command or subcommand.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct Node {
+    pub(crate) options: Vec<OptionSpec>,
+    pub(crate) subcommands: Vec<(Vec<u8>, Node)>,
+    pub(crate) args: Args,
+}
+
+/// Where the words of a command line lead in its manifest.
+#[derive(Debug)]
+pub(crate) struct Position<'a> {
+    /// The subcommand or command the words lead to.
+    pub(crate) node: &'a Node,
+    /// True once a positional argument has been given at this node, so no
+    /// subcommand can follow it.
+    pub(crate) positional: bool,
+    /// Set when the word being completed is the value of an option.
+    pub(crate) value: Option<Args>,
+}
+
+/// The kind of path a position completes to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum PathKind {
+    Files,
+    Directories,
+}
+
+/// What one word position offers: names from the manifest, and whether
+/// file or directory names are offered as well.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct Offer {
+    pub(crate) words: Vec<Vec<u8>>,
+    pub(crate) paths: Option<PathKind>,
+}
+
+/// The directory that holds user manifests: `$XDG_CONFIG_HOME/reef/completions`
+/// or `~/.config/reef/completions`.
+pub(crate) fn user_dir(shell: &Shell) -> Option<Vec<u8>> {
+    super::user_config::path_from(
+        b"completions",
+        shell.get_var(b"XDG_CONFIG_HOME"),
+        shell.get_var(b"HOME"),
+    )
+}
+
+/// The manifest for `name`: the user's file when there is one, else the
+/// shipped one. Names with a slash or a leading dot are never looked up.
+pub(crate) fn load(name: &[u8], user_dir: Option<&[u8]>) -> Option<Node> {
+    load_with(name, user_dir, |path| sys::fs::read_file(path).ok())
+}
+
+fn load_with(
+    name: &[u8],
+    user_dir: Option<&[u8]>,
+    read: impl Fn(&[u8]) -> Option<Vec<u8>>,
+) -> Option<Node> {
+    if name.is_empty() || name.contains(&b'/') || name.starts_with(b".") {
+        return None;
+    }
+    let user_text = user_dir.and_then(|dir| {
+        let mut path = dir.to_vec();
+        path.push(b'/');
+        path.extend_from_slice(name);
+        path.extend_from_slice(b".json");
+        read(&path)
+    });
+    let text = match user_text {
+        Some(text) => text,
+        None => SHIPPED
+            .iter()
+            .find(|(shipped, _)| *shipped == name)?
+            .1
+            .to_vec(),
+    };
+    parse(&text).ok()
+}
+
+/// Reads a manifest. The error says what is wrong with the text.
+pub(crate) fn parse(text: &[u8]) -> Result<Node, &'static str> {
+    node_from(&json::parse(text)?)
+}
+
+fn node_from(json: &Json) -> Result<Node, &'static str> {
+    let mut node = Node {
+        args: args_from(json.get(b"args"))?,
+        ..Node::default()
+    };
+    if let Some(options) = json.get(b"options") {
+        for option in options.as_array().ok_or("options must be a list")? {
+            node.options.push(option_from(option)?);
+        }
+    }
+    if let Some(subcommands) = json.get(b"subcommands") {
+        let Json::Object(fields) = subcommands else {
+            return Err("subcommands must be an object");
+        };
+        for (name, sub) in fields {
+            node.subcommands.push((name.clone(), node_from(sub)?));
+        }
+    }
+    Ok(node)
+}
+
+fn option_from(json: &Json) -> Result<OptionSpec, &'static str> {
+    let names = json
+        .get(b"names")
+        .and_then(Json::as_array)
+        .ok_or("an option needs a list of names")?
+        .iter()
+        .map(|name| {
+            name.as_str()
+                .map(<[u8]>::to_vec)
+                .ok_or("option names are strings")
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let value = json
+        .get(b"value")
+        .map(|value| args_from(Some(value)))
+        .transpose()?;
+    Ok(OptionSpec { names, value })
+}
+
+fn args_from(json: Option<&Json>) -> Result<Args, &'static str> {
+    match json {
+        None => Ok(Args::None),
+        Some(Json::Str(kind)) => match kind.as_slice() {
+            b"none" => Ok(Args::None),
+            b"files" => Ok(Args::Files),
+            b"directories" => Ok(Args::Directories),
+            _ => Err("unknown argument kind"),
+        },
+        Some(Json::Array(items)) => items
+            .iter()
+            .map(|item| {
+                item.as_str()
+                    .map(<[u8]>::to_vec)
+                    .ok_or("values are strings")
+            })
+            .collect::<Result<Vec<_>, _>>()
+            .map(Args::Values),
+        Some(_) => Err("args must be a string or a list"),
+    }
+}
+
+/// Follows `words` (the arguments before the word being completed) through
+/// the manifest.
+pub(crate) fn resolve<'a>(root: &'a Node, words: &[Vec<u8>]) -> Position<'a> {
+    let mut node = root;
+    let mut positional = false;
+    let mut awaiting: Option<Args> = None;
+    for word in words {
+        // This word is the value of the option before it.
+        if awaiting.take().is_some() {
+            continue;
+        }
+        if word.len() > 1 && word.starts_with(b"-") {
+            if let Some(option) = node
+                .options
+                .iter()
+                .find(|option| option.names.contains(word))
+            {
+                awaiting = option.value.clone();
+            }
+            continue;
+        }
+        if !positional
+            && let Some((_, sub)) = node.subcommands.iter().find(|(name, _)| name == word)
+        {
+            node = sub;
+            continue;
+        }
+        positional = true;
+    }
+    Position {
+        node,
+        positional,
+        value: awaiting,
+    }
+}
+
+/// What the word `prefix` can complete to, as an argument of a command
+/// whose manifest is `node`. `args` are the words between the command name
+/// and `prefix`.
+pub(crate) fn offer(node: &Node, args: &[Vec<u8>], prefix: &[u8]) -> Offer {
+    let position = resolve(node, args);
+    if let Some(kind) = &position.value {
+        return args_offer(kind, prefix);
+    }
+    if prefix.starts_with(b"-") {
+        let mut words: Vec<Vec<u8>> = position
+            .node
+            .options
+            .iter()
+            .flat_map(|option| option.names.iter())
+            .filter(|name| name.starts_with(prefix))
+            .cloned()
+            .collect();
+        sort_dedup(&mut words);
+        return Offer { words, paths: None };
+    }
+    let mut words = Vec::new();
+    if !position.positional {
+        words.extend(
+            position
+                .node
+                .subcommands
+                .iter()
+                .map(|(name, _)| name)
+                .filter(|name| name.starts_with(prefix))
+                .cloned(),
+        );
+    }
+    let mut paths = None;
+    match &position.node.args {
+        Args::None => {}
+        Args::Values(values) => words.extend(
+            values
+                .iter()
+                .filter(|value| value.starts_with(prefix))
+                .cloned(),
+        ),
+        Args::Files => paths = Some(PathKind::Files),
+        Args::Directories => paths = Some(PathKind::Directories),
+    }
+    sort_dedup(&mut words);
+    Offer { words, paths }
+}
+
+fn args_offer(args: &Args, prefix: &[u8]) -> Offer {
+    match args {
+        Args::None => Offer::default(),
+        Args::Files => Offer {
+            words: Vec::new(),
+            paths: Some(PathKind::Files),
+        },
+        Args::Directories => Offer {
+            words: Vec::new(),
+            paths: Some(PathKind::Directories),
+        },
+        Args::Values(values) => {
+            let mut words: Vec<Vec<u8>> = values
+                .iter()
+                .filter(|value| value.starts_with(prefix))
+                .cloned()
+                .collect();
+            sort_dedup(&mut words);
+            Offer { words, paths: None }
+        }
+    }
+}
+
+fn sort_dedup(words: &mut Vec<Vec<u8>>) {
+    words.sort();
+    words.dedup();
+}
+
+/// The command name and its arguments for the simple command that `before`
+/// ends in. `before` is the line up to the word being completed. The result
+/// is `None` when that word is a command name, or is a redirection target,
+/// since neither is an argument that a manifest describes.
+///
+/// Quotes are removed from the words, but operators are found without
+/// looking at quotes, so a `;` inside quotes ends the command early.
+pub(crate) fn command_words(before: &[u8]) -> Option<(Vec<u8>, Vec<Vec<u8>>)> {
+    let (op, segment) = match before.iter().rposition(|b| OPERATORS.contains(b)) {
+        Some(index) => (Some(before[index]), &before[index + 1..]),
+        None => (None, before),
+    };
+    if matches!(op, Some(b'<' | b'>')) {
+        return None;
+    }
+    let mut words = split_words(segment)
+        .into_iter()
+        .skip_while(|word| is_assignment(word) || COMMAND_PREFIXES.contains(&word.as_slice()));
+    let name = words.next()?;
+    Some((name, words.collect()))
+}
+
+/// Splits text into words the way the shell does for completion:
+/// unescaped whitespace separates words, and quotes and backslashes are
+/// removed.
+fn split_words(text: &[u8]) -> Vec<Vec<u8>> {
+    let mut words = Vec::new();
+    let mut current = Vec::new();
+    let mut has_word = false;
+    let mut quote: Option<u8> = None;
+    let mut escaped = false;
+    for &byte in text {
+        if escaped {
+            current.push(byte);
+            escaped = false;
+        } else if let Some(open) = quote {
+            if byte == open {
+                quote = None;
+            } else {
+                current.push(byte);
+            }
+        } else if byte == b'\\' {
+            escaped = true;
+            has_word = true;
+        } else if byte == b'\'' || byte == b'"' {
+            quote = Some(byte);
+            has_word = true;
+        } else if byte.is_ascii_whitespace() {
+            if has_word {
+                words.push(std::mem::take(&mut current));
+                has_word = false;
+            }
+        } else {
+            current.push(byte);
+            has_word = true;
+        }
+    }
+    if has_word {
+        words.push(current);
+    }
+    words
+}
+
+/// `NAME=value`, where NAME is a shell variable name.
+fn is_assignment(word: &[u8]) -> bool {
+    let Some(eq) = word.iter().position(|&b| b == b'=') else {
+        return false;
+    };
+    let name = &word[..eq];
+    !name.is_empty()
+        && !name[0].is_ascii_digit()
+        && name.iter().all(|b| b.is_ascii_alphanumeric() || *b == b'_')
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn words(items: &[&str]) -> Vec<Vec<u8>> {
+        items.iter().map(|item| item.as_bytes().to_vec()).collect()
+    }
+
+    #[test]
+    fn shipped_manifests_parse() {
+        for (name, _) in SHIPPED {
+            assert!(
+                load(name, None).is_some(),
+                "shipped manifest does not parse"
+            );
+        }
+    }
+
+    #[test]
+    fn a_subcommand_leads_to_its_own_options() {
+        let git = load(b"git", None).unwrap();
+        let position = resolve(&git, &words(&["commit"]));
+        assert!(!position.positional);
+        assert!(
+            position
+                .node
+                .options
+                .iter()
+                .any(|o| o.names.iter().any(|name| name == b"--amend"))
+        );
+        assert_eq!(position.value, None);
+    }
+
+    #[test]
+    fn an_option_value_is_the_word_after_it() {
+        let git = load(b"git", None).unwrap();
+        let position = resolve(&git, &words(&["commit", "-m"]));
+        assert_eq!(position.value, Some(Args::None));
+        let position = resolve(&git, &words(&["-C"]));
+        assert_eq!(position.value, Some(Args::Directories));
+        let position = resolve(&git, &words(&["-C", "dir"]));
+        assert_eq!(position.value, None);
+    }
+
+    #[test]
+    fn a_positional_word_ends_subcommand_matching() {
+        let git = load(b"git", None).unwrap();
+        let position = resolve(&git, &words(&["add", "file", "status"]));
+        assert!(position.positional);
+        assert!(position.node.subcommands.is_empty());
+    }
+
+    #[test]
+    fn offers_subcommands_and_files_for_a_first_argument() {
+        let git = load(b"git", None).unwrap();
+        let got = offer(&git, &[], b"ch");
+        assert_eq!(got.words, words(&["checkout"]));
+        assert_eq!(got.paths, None);
+    }
+
+    #[test]
+    fn offers_options_when_the_word_starts_with_a_dash() {
+        let git = load(b"git", None).unwrap();
+        let offer = offer(&git, &words(&["commit"]), b"--a");
+        assert_eq!(offer.words, words(&["--all", "--amend"]));
+        assert_eq!(offer.paths, None);
+    }
+
+    #[test]
+    fn option_value_completes_to_its_own_kind() {
+        let git = load(b"git", None).unwrap();
+        let offer = offer(&git, &words(&["-C"]), b"sr");
+        assert_eq!(offer.words, Vec::<Vec<u8>>::new());
+        assert_eq!(offer.paths, Some(PathKind::Directories));
+    }
+
+    #[test]
+    fn unsafe_names_are_not_loaded() {
+        assert!(load(b"../etc", None).is_none());
+        assert!(load(b".hidden", None).is_none());
+        assert!(load(b"nope-not-shipped", None).is_none());
+    }
+
+    #[test]
+    fn a_user_file_replaces_the_shipped_one() {
+        let read = |path: &[u8]| {
+            (path == b"/cfg/cd.json").then(|| br#"{"args": ["one", "two"]}"#.to_vec())
+        };
+        let node = load_with(b"cd", Some(b"/cfg"), read).unwrap();
+        assert_eq!(node.args, Args::Values(words(&["one", "two"])));
+    }
+
+    #[test]
+    fn bad_manifests_are_rejected() {
+        assert!(parse(br#"{"options": [{"names": 3}]}"#).is_err());
+        assert!(parse(br#"{"args": "folders"}"#).is_err());
+        assert!(parse(br#"{"subcommands": []}"#).is_err());
+    }
+
+    #[test]
+    fn command_words_splits_the_current_simple_command() {
+        assert_eq!(
+            command_words(b"git commit -m 'a b' "),
+            Some((b"git".to_vec(), words(&["commit", "-m", "a b"])))
+        );
+        assert_eq!(
+            command_words(b"ls -l && cd "),
+            Some((b"cd".to_vec(), Vec::new()))
+        );
+    }
+
+    #[test]
+    fn command_words_skips_prefixes_and_assignments() {
+        assert_eq!(
+            command_words(b"FOO=1 sudo git "),
+            Some((b"git".to_vec(), Vec::new()))
+        );
+    }
+
+    #[test]
+    fn command_name_and_redirection_targets_have_no_words() {
+        assert_eq!(command_words(b""), None);
+        assert_eq!(command_words(b"ls | "), None);
+        assert_eq!(command_words(b"cat > "), None);
+        assert_eq!(command_words(b"cat < "), None);
+    }
+}

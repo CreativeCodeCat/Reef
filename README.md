@@ -60,6 +60,14 @@ The default bindings are in `src/interactive/default_bindings.bind`. Copy any li
 
 Tab completes command names, builtins, and functions in command position. Elsewhere it completes file and directory names. A second Tab lists the candidates. Completion handles quoted and escaped names.
 
+For commands with a completion manifest, Tab also completes subcommands, options, and argument values. Manifests are JSON files named `COMMAND.json`. Reef ships them for `cat`, `cd`, `git`, `grep`, and `ls`. A file of the same name in `$XDG_CONFIG_HOME/reef/completions/` (or `~/.config/reef/completions/`) replaces the shipped one. A manifest is an object with three optional keys:
+
+- `options`: a list of `{"names": ["-m", "--message"]}`. An option with `"value"` takes one value, and `"value"` says what completes there.
+- `subcommands`: an object from subcommand name to a manifest of the same form.
+- `args`: `"files"`, `"directories"`, `"none"`, or a list of values, for a positional argument.
+
+Quotes are removed from the words on the command line, but operators such as `;` are found without looking at quotes.
+
 ## History
 
 Reef keeps command history in `$HISTFILE`, or in `~/.sh_history` when `HISTFILE` is not set. Ctrl-R and Ctrl-S search it incrementally.
@@ -70,23 +78,64 @@ The `history` builtin works on the in-memory list:
 - `history N` lists the last N entries.
 - `history -g TEXT` lists the entries that contain TEXT, newest first.
 - `history -c` clears the in-memory list. The history file is not changed.
+- `history -r` lists the command records (see below), oldest first. `history -r N` lists the last N, and `history -r -g TEXT` lists those whose command contains TEXT, newest first.
 
 `fc` is also available for listing, editing, and re-running entries.
 
+Reef also writes a structured record of each command to `$XDG_STATE_HOME/reef/history.tsv`, or `~/.local/state/reef/history.tsv` when `XDG_STATE_HOME` is unset. `$HISTFILE` keeps only the command lines. Each record is one line of seven tab-separated fields: start time (seconds since the epoch), duration (milliseconds), exit status, host, session (`pid-start`), directory, and command. Backslash, tab, and newline in the text fields are escaped as `\\`, `\t`, and `\n`.
+
 ## Prompt
 
-Reef shows a built-in prompt, with the user, host, and shortened directory, then the Git branch and state. Its second line is a row of colored glyphs, and a root shell shows `❯❯` instead. The Git segment comes from `git status`, and if git takes longer than 100 ms, the prompt keeps the last answer for that directory. Colors are off when `NO_COLOR` is set.
+Reef uses the POSIX prompt by default: `PS1`, which is `$ ` for a normal user and `# ` for root. `PS1` expands the POSIX parameter forms, and `!` gives the history number. Run `set -o bash_prompts` to also expand bash-style escapes such as `\u`, `\h`, `\w`, and `\$`. When `PS1` has several lines, Reef writes all but the last line once, and the line editor redraws only the last line.
 
-The built-in prompt is used while `PS1` still has its startup value. Setting `PS1` replaces it with your own prompt, which Reef expands with the POSIX parameter forms, with `!` for the history number. Run `set -o bash_prompts` to also expand bash-style escapes such as `\u`, `\h`, `\w`, and `\$`. When `PS1` has several lines, Reef writes all but the last line once, and the line editor redraws only the last line.
+Reef also has a built-in prompt. It shows the user, host, and shortened directory, then the Git branch and state, and a row of colored glyphs on the second line. A root shell shows `❯❯` instead. The Git segment comes from `git status`. If git takes longer than 100 ms, the prompt keeps the last answer for that directory. Colors are off when `NO_COLOR` is set.
 
-Settings for the built-in prompt go in `$XDG_CONFIG_HOME/reef/prompt`, or `~/.config/reef/prompt` when `XDG_CONFIG_HOME` is unset. The file is a shell script that runs at startup:
+To turn the built-in prompt on, set `REEF_PROMPT=reef` in `$XDG_CONFIG_HOME/reef/prompt`, or in `~/.config/reef/prompt` when `XDG_CONFIG_HOME` is unset. That file is a shell script that runs at startup:
 
 ```sh
+REEF_PROMPT=reef
 # Hide the Git segment.
 REEF_PROMPT_GIT=0
 ```
 
-Put `PS1=...` in that file to use your own prompt instead.
+Every part of the built-in prompt can be set in that file. Unset variables keep their defaults.
+
+| Variable | Default | Sets |
+| --- | --- | --- |
+| `REEF_PROMPT_USER` | `1` | `0` hides the user name |
+| `REEF_PROMPT_HOST` | `1` | `0` hides the host name |
+| `REEF_PROMPT_GIT` | `1` | `0` hides the Git segment |
+| `REEF_PROMPT_GIT_COUNTS` | `1` | `0` shows `✚` and `●` without the file counts |
+| `REEF_PROMPT_DIR_LENGTH` | `3` | characters kept for each directory name but the last; `0` keeps them whole |
+| `REEF_PROMPT_GLYPH` | `󰃛` | the character repeated on the second line |
+| `REEF_PROMPT_GLYPH_COLORS` | six bright colors | style strings, separated by spaces, cycled along the glyph row |
+| `REEF_PROMPT_ROOT` | `❯❯` | the marker a root shell shows on the second line |
+| `REEF_PROMPT_COLOR_BRACKET` | `fg=bright-red,bold` | the `[` and `]` |
+| `REEF_PROMPT_COLOR_USER` | `fg=bright-yellow,bold` | the user name |
+| `REEF_PROMPT_COLOR_AT` | `fg=bright-green,bold` | the `@` between user and host |
+| `REEF_PROMPT_COLOR_HOST` | `fg=bright-blue,bold` | the host name |
+| `REEF_PROMPT_COLOR_DIR` | `fg=bright-red,bold` | the directory |
+| `REEF_PROMPT_COLOR_ROOT` | none | the root marker |
+| `REEF_PROMPT_COLOR_BRANCH` | `fg=green` | the branch name |
+| `REEF_PROMPT_COLOR_DETACHED` | `fg=red` | a detached commit id |
+| `REEF_PROMPT_COLOR_STAGED` | `fg=green` | the staged marker |
+| `REEF_PROMPT_COLOR_UNSTAGED` | `fg=red` | the unstaged marker |
+
+A color is a style string as in the style file, and an empty value means no color. A value that is not understood keeps the default.
+
+A `PS1` set by your startup files or the prompt file replaces the built-in prompt.
+
+## Style
+
+Reef colors the command word as you type it: green when the command exists, red when it does not, and blue for `sudo`. Set these colors in `$XDG_CONFIG_HOME/reef/style`, or `~/.config/reef/style` when `XDG_CONFIG_HOME` is unset. The file is a shell script that runs at startup. It uses the names from Reef's `style.reef`:
+
+```sh
+reef_style_command='fg=#59fff9'
+reef_style_error='ul=curly,ul_color=#ff5959'
+reef_style_sudo='fg=#9059ff'
+```
+
+A style string is a comma-separated list of `fg=`, `bg=`, `ul=`, `ul_color=`, `bold`, `dim`, `italic`, `reverse`, and `strike`. Colors are names such as `red` or `bright-red`, `index:N`, or `#rrggbb`. Underlines are `single`, `double`, `curly`, `dotted`, `dashed`, or `none`. A `reef_style` function in the file is called after it is read, so a copy of Reef's `style.reef` works. The other roles in that file (`reserved`, `quote`, `option`, and so on) are not used yet, because this build does not color those parts of a line. Changes take effect on the next start.
 
 ## Startup files
 

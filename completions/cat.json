@@ -1,0 +1,12 @@
+{
+  "options": [
+    {"names": ["-A", "--show-all"]},
+    {"names": ["-b", "--number-nonblank"]},
+    {"names": ["-e"]},
+    {"names": ["-n", "--number"]},
+    {"names": ["-s", "--squeeze-blank"]},
+    {"names": ["-T", "--show-tabs"]},
+    {"names": ["-v", "--show-nonprinting"]}
+  ],
+  "args": "files"
+}

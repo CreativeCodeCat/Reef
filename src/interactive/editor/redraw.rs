@@ -773,11 +773,9 @@ fn set_style(emit: &mut dyn FnMut(&[u8]), style: &mut u8, next: u8) {
     if *style != highlight::PLAIN {
         emit(b"\x1b[m");
     }
-    match next {
-        highlight::GREEN => emit(b"\x1b[32m"),
-        highlight::RED => emit(b"\x1b[31m"),
-        highlight::BLUE => emit(b"\x1b[34m"),
-        _ => {}
+    let sequence = crate::interactive::style::palette().for_mark(next);
+    if !sequence.is_empty() {
+        emit(sequence);
     }
     *style = next;
 }
