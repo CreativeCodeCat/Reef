@@ -144,18 +144,13 @@ pub(crate) fn apply(
             out.bell = true;
         }
         Command::SendSigint => {
-            // C-c: emulate the "discard current line, prompt again"
-            // behavior without actually raising SIGINT. The shell is
-            // already handling SIGINT via its sigaction; raising it
-            // here would kill the interactive session. The `^C\r\n`
-            // moves the cursor to a fresh row, invalidating the
-            // incremental-redraw snapshot — drop it so the follow-up
-            // redraw paints the prompt + empty buffer from scratch.
+            // C-c clears the line without echoing `^C` or starting a new
+            // prompt. The next redraw erases the old text in place. Raising
+            // SIGINT here would kill the interactive session, since the
+            // shell already handles SIGINT itself.
             state.buf.clear();
             state.cursor = 0;
             state.undo.clear();
-            write_bytes(b"^C\r\n");
-            state.draw_anchor.reset();
         }
         Command::PreviousHistory => do_history_step(shell, state, -1, &mut out),
         Command::NextHistory => do_history_step(shell, state, 1, &mut out),

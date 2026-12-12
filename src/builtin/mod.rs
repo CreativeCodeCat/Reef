@@ -165,6 +165,7 @@ mod exit_builtin;
 mod fc;
 mod flow;
 mod getopts;
+mod history;
 mod jobs;
 mod kill;
 mod printf;
@@ -531,6 +532,14 @@ fn h_fc(
     fc(shell, argv)
 }
 
+fn h_history(
+    shell: &mut Shell,
+    argv: &[Vec<u8>],
+    _ca: &[(Vec<u8>, Vec<u8>)],
+) -> Result<BuiltinOutcome, ShellError> {
+    history::history(shell, argv)
+}
+
 fn h_ulimit(
     shell: &mut Shell,
     argv: &[Vec<u8>],
@@ -648,11 +657,18 @@ const BUILTINS_G: &[BuiltinEntry] = &[BuiltinEntry {
     kind: Reg,
     handler: h_getopts,
 }];
-const BUILTINS_H: &[BuiltinEntry] = &[BuiltinEntry {
-    name: b"hash",
-    kind: Reg,
-    handler: h_hash,
-}];
+const BUILTINS_H: &[BuiltinEntry] = &[
+    BuiltinEntry {
+        name: b"hash",
+        kind: Reg,
+        handler: h_hash,
+    },
+    BuiltinEntry {
+        name: b"history",
+        kind: Reg,
+        handler: h_history,
+    },
+];
 const BUILTINS_J: &[BuiltinEntry] = &[BuiltinEntry {
     name: b"jobs",
     kind: Reg,
