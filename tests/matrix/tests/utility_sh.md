@@ -587,9 +587,10 @@ When sh reads from standard input (no command_file operand), special parameter $
 ```
 begin test "$0 is shell path when reading from stdin"
   script
-    echo 'echo $0' | $SHELL
+    got=$(echo 'echo "$0"' | $SHELL)
+    [ "$got" = "$SHELL" ] && echo same_as_shell_path
   expect
-    stdout ".*sh.*"
+    stdout "same_as_shell_path"
     stderr ""
     exit_code 0
 end test "$0 is shell path when reading from stdin"
@@ -1157,9 +1158,10 @@ When -c is used without a command_name operand, special parameter $0 shall be se
 ```
 begin test "-c without command_name defaults $0 to shell path"
   script
-    $SHELL -c 'echo "$0"'
+    got=$($SHELL -c 'echo "$0"')
+    [ "$got" = "$SHELL" ] && echo same_as_shell_path
   expect
-    stdout ".*sh.*"
+    stdout "same_as_shell_path"
     stderr ""
     exit_code 0
 end test "-c without command_name defaults $0 to shell path"
