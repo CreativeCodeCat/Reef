@@ -153,7 +153,7 @@ When started interactively, Reef sources these files in order, skipping any that
 
 Scripts and `reef -c` do not read any of these files.
 
-Before it reads any startup file, Reef exports `REEF_VERSION` with the crate version, for example `0.3.1`. Startup files can check it to detect Reef:
+Before it reads any startup file, Reef exports `REEF_VERSION` with the crate version, for example `0.4.0`. Startup files can check it to detect Reef:
 
 ```sh
 if [ -n "${REEF_VERSION:-}" ]; then
