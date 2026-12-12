@@ -103,7 +103,7 @@ pub(crate) fn marks(line: &[u8], known: &dyn Fn(&[u8]) -> bool) -> Vec<u8> {
     marks
 }
 
-/// The names that count as known commands: builtins, functions, and
+/// The names that count as known commands: builtins, functions, aliases, and
 /// executables found in `PATH`. Taken once per editor entry.
 pub(crate) fn command_names(shell: &Shell) -> ShellSet<Vec<u8>> {
     let mut names: ShellSet<Vec<u8>> = ShellSet::default();
@@ -112,6 +112,9 @@ pub(crate) fn command_names(shell: &Shell) -> ShellSet<Vec<u8>> {
     }
     for name in shell.functions().keys() {
         names.insert(name.clone());
+    }
+    for name in shell.aliases().keys() {
+        names.insert(name.to_vec());
     }
     let path = shell
         .get_var(b"PATH")

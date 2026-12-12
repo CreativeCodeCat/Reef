@@ -3601,3 +3601,46 @@ fn double_esc_on_empty_line_recalls_last_command_with_sudo() {
         String::from_utf8_lossy(&out)
     );
 }
+
+/// Tab completes the arguments of an alias using the manifest of the
+/// command the alias runs: `gg com<TAB>` completes `commit` for `gg=git`.
+#[test]
+fn tab_completes_alias_arguments_from_the_command_it_runs() {
+    let Some(mut pty) = spawn_or_skip() else {
+        return;
+    };
+    enable_emacs(&mut pty);
+    pty.send(b"alias gg=git\n");
+    pty.send(b"gg com\x09");
+    let out = drain_until_contains(&mut pty, b"commit");
+    pty.send(b"\x03");
+    let _ = pty.exit_and_wait();
+    assert!(
+        String::from_utf8_lossy(&out).contains("commit"),
+        "expected `gg com` to complete to `commit`: {:?}",
+        String::from_utf8_lossy(&out)
+    );
+}
+
+/// An alias is a known command, so its name is drawn in the command colour
+/// (green) like a command found on `PATH`.
+#[test]
+fn alias_name_is_highlighted_as_a_known_command() {
+    let Some(mut pty) = spawn_or_skip() else {
+        return;
+    };
+    // Highlighting needs a known terminal width; without one the editor
+    // draws the line plain.
+    let _ = test_sys::set_winsize(pty.primary_fd(), 24, 80);
+    enable_emacs(&mut pty);
+    pty.send(b"alias gg=git\n");
+    pty.send(b"gg");
+    let out = drain_until_contains(&mut pty, b"\x1b[32mgg");
+    pty.send(b"\x03");
+    let _ = pty.exit_and_wait();
+    assert!(
+        out.windows(b"\x1b[32mgg".len()).any(|w| w == b"\x1b[32mgg"),
+        "expected the alias `gg` to be drawn green: {:?}",
+        String::from_utf8_lossy(&out)
+    );
+}

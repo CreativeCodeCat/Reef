@@ -330,11 +330,55 @@ pub(crate) fn command_words(before: &[u8]) -> Option<(Vec<u8>, Vec<Vec<u8>>)> {
     if matches!(op, Some(b'<' | b'>')) {
         return None;
     }
-    let mut words = split_words(segment)
-        .into_iter()
-        .skip_while(|word| is_assignment(word) || COMMAND_PREFIXES.contains(&word.as_slice()));
+    let mut words = words_after_prefixes(segment).into_iter();
     let name = words.next()?;
     Some((name, words.collect()))
+}
+
+/// The words of a simple command, with assignments and command prefixes
+/// such as `sudo` removed from the front.
+fn words_after_prefixes(text: &[u8]) -> Vec<Vec<u8>> {
+    split_words(text)
+        .into_iter()
+        .skip_while(|word| is_assignment(word) || COMMAND_PREFIXES.contains(&word.as_slice()))
+        .collect()
+}
+
+/// The part of an alias value up to its first operator, which is the
+/// command the alias runs. `ls -a | grep -E` gives `ls -a `.
+fn first_simple_command(value: &[u8]) -> &[u8] {
+    match value.iter().position(|b| OPERATORS.contains(b)) {
+        Some(index) => &value[..index],
+        None => value,
+    }
+}
+
+/// Follows aliases to the command they run. `name` and `args` are the
+/// command and its arguments as typed. An alias such as `g` for `git` gives
+/// `git`, with the alias's own words in front of `args`. `alias` looks up
+/// an alias value. Expansion stops after a few steps, so an alias that
+/// names itself cannot loop.
+pub(crate) fn expand_aliases<'a>(
+    name: &[u8],
+    args: Vec<Vec<u8>>,
+    alias: impl Fn(&[u8]) -> Option<&'a [u8]>,
+) -> (Vec<u8>, Vec<Vec<u8>>) {
+    let mut name = name.to_vec();
+    let mut args = args;
+    for _ in 0..8 {
+        let Some(value) = alias(&name) else {
+            break;
+        };
+        let mut words = words_after_prefixes(first_simple_command(value));
+        if words.is_empty() {
+            break;
+        }
+        let new_name = words.remove(0);
+        words.append(&mut args);
+        name = new_name;
+        args = words;
+    }
+    (name, args)
 }
 
 /// Splits text into words the way the shell does for completion:
@@ -506,6 +550,34 @@ mod tests {
             command_words(b"FOO=1 sudo git "),
             Some((b"git".to_vec(), Vec::new()))
         );
+    }
+
+    #[test]
+    fn aliases_expand_to_the_command_they_run() {
+        let aliases: &[(&[u8], &[u8])] = &[
+            (b"g", b"git"),
+            (b"gcommit", b"git commit -S -v"),
+            (b"lg", b"ls -a | grep -E"),
+            (b"loop", b"loop"),
+        ];
+        let lookup = |name: &[u8]| aliases.iter().find(|(n, _)| *n == name).map(|(_, v)| *v);
+        assert_eq!(
+            expand_aliases(b"g", words(&["commit"]), lookup),
+            (b"git".to_vec(), words(&["commit"]))
+        );
+        assert_eq!(
+            expand_aliases(b"gcommit", words(&["-m"]), lookup),
+            (b"git".to_vec(), words(&["commit", "-S", "-v", "-m"]))
+        );
+        assert_eq!(
+            expand_aliases(b"lg", words(&["x"]), lookup),
+            (b"ls".to_vec(), words(&["-a", "x"]))
+        );
+        assert_eq!(
+            expand_aliases(b"loop", Vec::new(), lookup).0,
+            b"loop".to_vec()
+        );
+        assert_eq!(expand_aliases(b"ls", Vec::new(), lookup).0, b"ls".to_vec());
     }
 
     #[test]
