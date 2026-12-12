@@ -3485,3 +3485,22 @@ fn finished_commands_are_recorded_with_status() {
     assert_eq!(fields[2], "1", "status of `false`");
     assert!(!fields[4].is_empty(), "session is recorded");
 }
+
+/// Tab on a complete command name that has subcommands completes it with
+/// a space and lists the subcommands at once, with no second Tab.
+#[test]
+fn tab_on_complete_command_lists_subcommands() {
+    let Some(mut pty) = spawn_or_skip() else {
+        return;
+    };
+    enable_emacs(&mut pty);
+    pty.send(b"git\x09");
+    let out = drain_until_contains(&mut pty, b"checkout");
+    pty.send(b"\x03");
+    let _ = pty.exit_and_wait();
+    let text = String::from_utf8_lossy(&out).into_owned();
+    assert!(
+        text.contains("checkout") && text.contains("commit"),
+        "expected `git` followed by its subcommands on one Tab: {text:?}"
+    );
+}

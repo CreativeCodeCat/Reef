@@ -1099,6 +1099,24 @@ fn do_complete(shell: &mut Shell, state: &mut EditState, out: &mut Outcome) {
     candidates.sort_by(|a, b| a.word.cmp(&b.word));
     candidates.dedup_by(|a, b| a.word == b.word);
 
+    // A complete command name whose manifest has subcommands takes a
+    // trailing space, and its subcommands are listed at once, as Reef's
+    // main build does. Other commands sharing the prefix do not stop it.
+    if is_first_word
+        && let Some(exact) = candidates
+            .iter()
+            .find(|c| c.word == matching_prefix)
+            .cloned()
+        && let Some(subcommands) = subcommand_listing(shell, &matching_prefix)
+    {
+        let mut full = requote_for_kind(&exact.word, CompletionKind::Command, mode);
+        append_terminator(&mut full, &exact, CompletionKind::Command, mode);
+        replace_prefix_with(state, word_start, raw_prefix.len(), &full);
+        list_candidates(&subcommands);
+        state.draw_anchor.reset();
+        return;
+    }
+
     if candidates.len() == 1 {
         let mut full = requote_for_kind(&candidates[0].word, kind, mode);
         append_terminator(&mut full, &candidates[0], kind, mode);
@@ -1128,6 +1146,26 @@ fn do_complete(shell: &mut Shell, state: &mut EditState, out: &mut Outcome) {
     } else {
         out.bell = true;
     }
+}
+
+/// The subcommands of the command called `name`, as candidates in
+/// sorted order. `None` when `name` has no manifest or no subcommands.
+fn subcommand_listing(shell: &Shell, name: &[u8]) -> Option<Vec<Candidate>> {
+    let node = manifest::load(name, manifest::user_dir(shell).as_deref())?;
+    if node.subcommands.is_empty() {
+        return None;
+    }
+    let mut names: Vec<Vec<u8>> = node.subcommands.iter().map(|(n, _)| n.clone()).collect();
+    names.sort();
+    Some(
+        names
+            .into_iter()
+            .map(|word| Candidate {
+                display: word.clone(),
+                word,
+            })
+            .collect(),
+    )
 }
 
 /// Re-quote a candidate's bytes for splicing back into the buffer.

@@ -60,7 +60,7 @@ The default bindings are in `src/interactive/default_bindings.bind`. Copy any li
 
 Tab completes command names, builtins, and functions in command position. Elsewhere it completes file and directory names. A second Tab lists the candidates. Completion handles quoted and escaped names.
 
-For commands with a completion manifest, Tab also completes subcommands, options, and argument values. Manifests are JSON files named `COMMAND.json`. Reef ships them for `cat`, `cd`, `git`, `grep`, and `ls`. A file of the same name in `$XDG_CONFIG_HOME/reef/completions/` (or `~/.config/reef/completions/`) replaces the shipped one. A manifest is an object with three optional keys:
+For commands with a completion manifest, Tab also completes subcommands, options, and argument values. Tab on a complete command name that has subcommands adds a space and lists the subcommands at once. Manifests are JSON files named `COMMAND.json`. Reef ships them for `cat`, `cd`, `git`, `grep`, and `ls`. A file of the same name in `$XDG_CONFIG_HOME/reef/completions/` (or `~/.config/reef/completions/`) replaces the shipped one. A manifest is an object with three optional keys:
 
 - `options`: a list of `{"names": ["-m", "--message"]}`. An option with `"value"` takes one value, and `"value"` says what completes there.
 - `subcommands`: an object from subcommand name to a manifest of the same form.
