@@ -2,6 +2,7 @@ use crate::shell::error::ShellError;
 use crate::shell::state::Shell;
 use crate::sys;
 
+pub(crate) mod bash_completion;
 mod editor;
 pub(crate) mod highlight;
 mod history;

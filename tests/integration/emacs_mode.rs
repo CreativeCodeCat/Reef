@@ -2002,6 +2002,28 @@ fn tab_completes_from_a_run_argument() {
     );
 }
 
+/// A command with no Reef manifest completes from its bash-completion
+/// function. `systemctl st` offers `start`, `status` and `stop`.
+#[test]
+fn tab_completes_from_a_bash_completion_function() {
+    if !std::path::Path::new("/usr/share/bash-completion/bash_completion").exists() {
+        return;
+    }
+    let Some(mut pty) = spawn_or_skip() else {
+        return;
+    };
+    enable_emacs(&mut pty);
+    pty.send(b"systemctl st\x09\x09");
+    let out = drain_until_contains(&mut pty, b"status");
+    pty.send(b"\x03");
+    let _ = pty.exit_and_wait();
+    let text = String::from_utf8_lossy(&out).to_string();
+    assert!(
+        text.contains("start") && text.contains("stop"),
+        "expected systemctl subcommands from bash completion: {text:?}"
+    );
+}
+
 /// § 5.7: "If no completion is possible, the bell shall ring."
 #[test]
 fn tab_no_completion_rings_bell() {

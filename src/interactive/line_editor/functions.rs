@@ -7,7 +7,7 @@
 //! PTY integration tests in `tests/integration/emacs_mode.rs`.
 
 use crate::hash::ShellSet;
-use crate::interactive::manifest;
+use crate::interactive::{bash_completion, manifest};
 use crate::shell::state::Shell;
 use crate::sys;
 
@@ -1148,6 +1148,7 @@ fn do_complete(shell: &mut Shell, state: &mut EditState, out: &mut Outcome) {
         gather_candidates(shell, &matching_prefix, is_first_word)
     } else {
         manifest_candidates(shell, before, &matching_prefix)
+            .or_else(|| bash_candidates(shell, before, &matching_prefix))
             .unwrap_or_else(|| gather_candidates(shell, &matching_prefix, is_first_word))
     };
     if candidates.is_empty() {
@@ -1523,6 +1524,28 @@ fn manifest_candidates(
         CompletionKind::Word
     };
     Some((cands, kind))
+}
+
+/// Candidates from the bash-completion function of the command, for a
+/// command that has no Reef manifest. See [`bash_completion`].
+fn bash_candidates(
+    shell: &Shell,
+    before: &[u8],
+    prefix: &[u8],
+) -> Option<(Vec<Candidate>, CompletionKind)> {
+    let (name, args) = manifest::command_words(before)?;
+    let (name, args) = manifest::expand_aliases(&name, args, |alias| {
+        shell.aliases().get(alias).map(|value| &value[..])
+    });
+    let words = bash_completion::candidates(&name, &args, prefix)?;
+    let cands = words
+        .into_iter()
+        .map(|word| Candidate {
+            display: word.clone(),
+            word,
+        })
+        .collect();
+    Some((cands, CompletionKind::Word))
 }
 
 fn gather_candidates(
