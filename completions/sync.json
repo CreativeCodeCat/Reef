@@ -1,0 +1,27 @@
+{
+  "options": [
+    {
+      "names": [
+        "-d",
+        "--data"
+      ]
+    },
+    {
+      "names": [
+        "-f",
+        "--file-system"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "none"
+}

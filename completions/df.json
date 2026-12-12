@@ -1,0 +1,108 @@
+{
+  "options": [
+    {
+      "names": [
+        "-a",
+        "--all"
+      ]
+    },
+    {
+      "names": [
+        "-B",
+        "--block-size"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-h",
+        "--human-readable"
+      ]
+    },
+    {
+      "names": [
+        "-H",
+        "--si"
+      ]
+    },
+    {
+      "names": [
+        "-i",
+        "--inodes"
+      ]
+    },
+    {
+      "names": [
+        "-k"
+      ]
+    },
+    {
+      "names": [
+        "-l",
+        "--local"
+      ]
+    },
+    {
+      "names": [
+        "--no-sync"
+      ]
+    },
+    {
+      "names": [
+        "--output"
+      ]
+    },
+    {
+      "names": [
+        "-P",
+        "--portability"
+      ]
+    },
+    {
+      "names": [
+        "--sync"
+      ]
+    },
+    {
+      "names": [
+        "--total"
+      ]
+    },
+    {
+      "names": [
+        "-t",
+        "--type"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-T",
+        "--print-type"
+      ]
+    },
+    {
+      "names": [
+        "-x",
+        "--exclude-type"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-v"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

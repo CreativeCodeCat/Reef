@@ -1,0 +1,82 @@
+{
+  "options": [
+    {
+      "names": [
+        "-c",
+        "--changes"
+      ]
+    },
+    {
+      "names": [
+        "-f",
+        "--silent",
+        "--quiet"
+      ]
+    },
+    {
+      "names": [
+        "-v",
+        "--verbose"
+      ]
+    },
+    {
+      "names": [
+        "--dereference"
+      ]
+    },
+    {
+      "names": [
+        "-h",
+        "--no-dereference"
+      ]
+    },
+    {
+      "names": [
+        "--no-preserve-root"
+      ]
+    },
+    {
+      "names": [
+        "--preserve-root"
+      ]
+    },
+    {
+      "names": [
+        "--reference"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-R",
+        "--recursive"
+      ]
+    },
+    {
+      "names": [
+        "-H"
+      ]
+    },
+    {
+      "names": [
+        "-L"
+      ]
+    },
+    {
+      "names": [
+        "-P"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

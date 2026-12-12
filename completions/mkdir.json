@@ -1,0 +1,44 @@
+{
+  "options": [
+    {
+      "names": [
+        "-m",
+        "--mode"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-p",
+        "--parents"
+      ]
+    },
+    {
+      "names": [
+        "-v",
+        "--verbose"
+      ]
+    },
+    {
+      "names": [
+        "-Z"
+      ]
+    },
+    {
+      "names": [
+        "--context"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

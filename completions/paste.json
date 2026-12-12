@@ -1,0 +1,34 @@
+{
+  "options": [
+    {
+      "names": [
+        "-d",
+        "--delimiters"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-s",
+        "--serial"
+      ]
+    },
+    {
+      "names": [
+        "-z",
+        "--zero-terminated"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

@@ -1,0 +1,193 @@
+{
+  "options": [
+    {
+      "names": [
+        "-b",
+        "--ignore-leading-blanks"
+      ]
+    },
+    {
+      "names": [
+        "-d",
+        "--dictionary-order"
+      ]
+    },
+    {
+      "names": [
+        "-f",
+        "--ignore-case"
+      ]
+    },
+    {
+      "names": [
+        "-g",
+        "--general-numeric-sort"
+      ]
+    },
+    {
+      "names": [
+        "-i",
+        "--ignore-nonprinting"
+      ]
+    },
+    {
+      "names": [
+        "-M",
+        "--month-sort"
+      ]
+    },
+    {
+      "names": [
+        "-h",
+        "--human-numeric-sort"
+      ]
+    },
+    {
+      "names": [
+        "-n",
+        "--numeric-sort"
+      ]
+    },
+    {
+      "names": [
+        "-R",
+        "--random-sort"
+      ]
+    },
+    {
+      "names": [
+        "--random-source"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-r",
+        "--reverse"
+      ]
+    },
+    {
+      "names": [
+        "--sort"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-V",
+        "--version-sort"
+      ]
+    },
+    {
+      "names": [
+        "--batch-size"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-c",
+        "--check",
+        "--check"
+      ]
+    },
+    {
+      "names": [
+        "-C"
+      ]
+    },
+    {
+      "names": [
+        "--compress-program"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--debug"
+      ]
+    },
+    {
+      "names": [
+        "--files0-from"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-k",
+        "--key"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-m",
+        "--merge"
+      ]
+    },
+    {
+      "names": [
+        "-o",
+        "--output"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-s",
+        "--stable"
+      ]
+    },
+    {
+      "names": [
+        "-S",
+        "--buffer-size"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-t",
+        "--field-separator"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-T",
+        "--temporary-directory"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--parallel"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-u",
+        "--unique"
+      ]
+    },
+    {
+      "names": [
+        "-z",
+        "--zero-terminated"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

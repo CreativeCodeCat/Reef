@@ -1,0 +1,37 @@
+{
+  "options": [
+    {
+      "names": [
+        "-a",
+        "--append"
+      ]
+    },
+    {
+      "names": [
+        "-i",
+        "--ignore-interrupts"
+      ]
+    },
+    {
+      "names": [
+        "-p"
+      ]
+    },
+    {
+      "names": [
+        "--output-error"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

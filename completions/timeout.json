@@ -1,0 +1,47 @@
+{
+  "options": [
+    {
+      "names": [
+        "-f",
+        "--foreground"
+      ]
+    },
+    {
+      "names": [
+        "-k",
+        "--kill-after"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-p",
+        "--preserve-status"
+      ]
+    },
+    {
+      "names": [
+        "-s",
+        "--signal"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-v",
+        "--verbose"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

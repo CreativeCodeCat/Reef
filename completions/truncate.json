@@ -1,0 +1,41 @@
+{
+  "options": [
+    {
+      "names": [
+        "-c",
+        "--no-create"
+      ]
+    },
+    {
+      "names": [
+        "-o",
+        "--io-blocks"
+      ]
+    },
+    {
+      "names": [
+        "-r",
+        "--reference"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-s",
+        "--size"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

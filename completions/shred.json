@@ -1,0 +1,69 @@
+{
+  "options": [
+    {
+      "names": [
+        "-f",
+        "--force"
+      ]
+    },
+    {
+      "names": [
+        "-n",
+        "--iterations"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--random-source"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-s",
+        "--size"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-u"
+      ]
+    },
+    {
+      "names": [
+        "--remove"
+      ]
+    },
+    {
+      "names": [
+        "-v",
+        "--verbose"
+      ]
+    },
+    {
+      "names": [
+        "-x",
+        "--exact"
+      ]
+    },
+    {
+      "names": [
+        "-z",
+        "--zero"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

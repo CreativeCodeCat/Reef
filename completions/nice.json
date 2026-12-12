@@ -1,0 +1,22 @@
+{
+  "options": [
+    {
+      "names": [
+        "-n",
+        "--adjustment"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

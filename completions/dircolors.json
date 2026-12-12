@@ -1,0 +1,40 @@
+{
+  "options": [
+    {
+      "names": [
+        "-b",
+        "--sh",
+        "--bourne-shell"
+      ]
+    },
+    {
+      "names": [
+        "-c",
+        "--csh",
+        "--c-shell"
+      ]
+    },
+    {
+      "names": [
+        "-p",
+        "--print-database"
+      ]
+    },
+    {
+      "names": [
+        "--print-ls-colors"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

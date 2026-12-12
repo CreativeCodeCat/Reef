@@ -1,0 +1,62 @@
+{
+  "options": [
+    {
+      "names": [
+        "-a"
+      ]
+    },
+    {
+      "names": [
+        "-Z",
+        "--context"
+      ]
+    },
+    {
+      "names": [
+        "-g",
+        "--group"
+      ]
+    },
+    {
+      "names": [
+        "-G",
+        "--groups"
+      ]
+    },
+    {
+      "names": [
+        "-n",
+        "--name"
+      ]
+    },
+    {
+      "names": [
+        "-r",
+        "--real"
+      ]
+    },
+    {
+      "names": [
+        "-u",
+        "--user"
+      ]
+    },
+    {
+      "names": [
+        "-z",
+        "--zero"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

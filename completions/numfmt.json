@@ -1,0 +1,114 @@
+{
+  "options": [
+    {
+      "names": [
+        "--debug"
+      ]
+    },
+    {
+      "names": [
+        "-d",
+        "--delimiter"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--field"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--format"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--from"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--from-unit"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--grouping"
+      ]
+    },
+    {
+      "names": [
+        "--header"
+      ]
+    },
+    {
+      "names": [
+        "--invalid"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--padding"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--round"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--suffix"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--unit-separator"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--to"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--to-unit"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-z",
+        "--zero-terminated"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    },
+    {
+      "names": [
+        "-M"
+      ]
+    }
+  ],
+  "args": "files"
+}

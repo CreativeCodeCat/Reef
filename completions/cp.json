@@ -1,0 +1,204 @@
+{
+  "options": [
+    {
+      "names": [
+        "-a",
+        "--archive"
+      ]
+    },
+    {
+      "names": [
+        "--attributes-only"
+      ]
+    },
+    {
+      "names": [
+        "--backup"
+      ]
+    },
+    {
+      "names": [
+        "-b"
+      ]
+    },
+    {
+      "names": [
+        "--copy-contents"
+      ]
+    },
+    {
+      "names": [
+        "-d"
+      ]
+    },
+    {
+      "names": [
+        "--debug"
+      ]
+    },
+    {
+      "names": [
+        "-f",
+        "--force"
+      ]
+    },
+    {
+      "names": [
+        "-i",
+        "--interactive"
+      ]
+    },
+    {
+      "names": [
+        "-H"
+      ]
+    },
+    {
+      "names": [
+        "-L",
+        "--dereference"
+      ]
+    },
+    {
+      "names": [
+        "-P",
+        "--no-dereference"
+      ]
+    },
+    {
+      "names": [
+        "--keep-directory-symlink"
+      ]
+    },
+    {
+      "names": [
+        "-l",
+        "--link"
+      ]
+    },
+    {
+      "names": [
+        "-n",
+        "--no-clobber"
+      ]
+    },
+    {
+      "names": [
+        "-p"
+      ]
+    },
+    {
+      "names": [
+        "--preserve"
+      ]
+    },
+    {
+      "names": [
+        "--no-preserve"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--parents"
+      ]
+    },
+    {
+      "names": [
+        "-R",
+        "-r",
+        "--recursive"
+      ]
+    },
+    {
+      "names": [
+        "--reflink"
+      ]
+    },
+    {
+      "names": [
+        "--remove-destination"
+      ]
+    },
+    {
+      "names": [
+        "--sparse"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--strip-trailing-slashes"
+      ]
+    },
+    {
+      "names": [
+        "-s",
+        "--symbolic-link"
+      ]
+    },
+    {
+      "names": [
+        "-S",
+        "--suffix"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-t",
+        "--target-directory"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-T",
+        "--no-target-directory"
+      ]
+    },
+    {
+      "names": [
+        "--update"
+      ]
+    },
+    {
+      "names": [
+        "-u"
+      ]
+    },
+    {
+      "names": [
+        "-v",
+        "--verbose"
+      ]
+    },
+    {
+      "names": [
+        "-x",
+        "--one-file-system"
+      ]
+    },
+    {
+      "names": [
+        "-Z"
+      ]
+    },
+    {
+      "names": [
+        "--context"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

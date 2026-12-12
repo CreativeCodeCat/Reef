@@ -1,0 +1,32 @@
+{
+  "options": [
+    {
+      "names": [
+        "-m",
+        "--mode"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-Z"
+      ]
+    },
+    {
+      "names": [
+        "--context"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

@@ -1,0 +1,132 @@
+{
+  "options": [
+    {
+      "names": [
+        "--backup"
+      ]
+    },
+    {
+      "names": [
+        "-b"
+      ]
+    },
+    {
+      "names": [
+        "-c"
+      ]
+    },
+    {
+      "names": [
+        "-C",
+        "--compare"
+      ]
+    },
+    {
+      "names": [
+        "-d",
+        "--directory"
+      ]
+    },
+    {
+      "names": [
+        "-D"
+      ]
+    },
+    {
+      "names": [
+        "--debug"
+      ]
+    },
+    {
+      "names": [
+        "-g",
+        "--group"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-m",
+        "--mode"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-o",
+        "--owner"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-p",
+        "--preserve-timestamps"
+      ]
+    },
+    {
+      "names": [
+        "-s",
+        "--strip"
+      ]
+    },
+    {
+      "names": [
+        "--strip-program"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-S",
+        "--suffix"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-t",
+        "--target-directory"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-T",
+        "--no-target-directory"
+      ]
+    },
+    {
+      "names": [
+        "-v",
+        "--verbose"
+      ]
+    },
+    {
+      "names": [
+        "--preserve-context"
+      ]
+    },
+    {
+      "names": [
+        "-Z"
+      ]
+    },
+    {
+      "names": [
+        "--context"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

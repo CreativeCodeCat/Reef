@@ -1,0 +1,40 @@
+{
+  "options": [
+    {
+      "names": [
+        "-c",
+        "-C",
+        "--complement"
+      ]
+    },
+    {
+      "names": [
+        "-d",
+        "--delete"
+      ]
+    },
+    {
+      "names": [
+        "-s",
+        "--squeeze-repeats"
+      ]
+    },
+    {
+      "names": [
+        "-t",
+        "--truncate-set1"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

@@ -1,0 +1,125 @@
+{
+  "options": [
+    {
+      "names": [
+        "-A",
+        "--auto-reference"
+      ]
+    },
+    {
+      "names": [
+        "-G",
+        "--traditional"
+      ]
+    },
+    {
+      "names": [
+        "-F",
+        "--flag-truncation"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-M",
+        "--macro-name"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-O",
+        "--format"
+      ]
+    },
+    {
+      "names": [
+        "-R",
+        "--right-side-refs"
+      ]
+    },
+    {
+      "names": [
+        "-S",
+        "--sentence-regexp"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-T"
+      ]
+    },
+    {
+      "names": [
+        "-W",
+        "--word-regexp"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-b",
+        "--break-file"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-f",
+        "--ignore-case"
+      ]
+    },
+    {
+      "names": [
+        "-g",
+        "--gap-size"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-i",
+        "--ignore-file"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-o",
+        "--only-file"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-r",
+        "--references"
+      ]
+    },
+    {
+      "names": [
+        "-t",
+        "--typeset-mode"
+      ]
+    },
+    {
+      "names": [
+        "-w",
+        "--width"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

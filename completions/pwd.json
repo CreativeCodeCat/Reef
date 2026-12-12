@@ -1,0 +1,27 @@
+{
+  "options": [
+    {
+      "names": [
+        "-L",
+        "--logical"
+      ]
+    },
+    {
+      "names": [
+        "-P",
+        "--physical"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "none"
+}

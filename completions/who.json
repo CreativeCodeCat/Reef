@@ -1,0 +1,108 @@
+{
+  "options": [
+    {
+      "names": [
+        "-a",
+        "--all"
+      ]
+    },
+    {
+      "names": [
+        "-b",
+        "--boot"
+      ]
+    },
+    {
+      "names": [
+        "-d",
+        "--dead"
+      ]
+    },
+    {
+      "names": [
+        "-H",
+        "--heading"
+      ]
+    },
+    {
+      "names": [
+        "-l",
+        "--login"
+      ]
+    },
+    {
+      "names": [
+        "--lookup"
+      ]
+    },
+    {
+      "names": [
+        "-m"
+      ]
+    },
+    {
+      "names": [
+        "-p",
+        "--process"
+      ]
+    },
+    {
+      "names": [
+        "-q",
+        "--count"
+      ]
+    },
+    {
+      "names": [
+        "-r",
+        "--runlevel"
+      ]
+    },
+    {
+      "names": [
+        "-s",
+        "--short"
+      ]
+    },
+    {
+      "names": [
+        "-t",
+        "--time"
+      ]
+    },
+    {
+      "names": [
+        "-T",
+        "-w",
+        "--mesg"
+      ]
+    },
+    {
+      "names": [
+        "-u",
+        "--users"
+      ]
+    },
+    {
+      "names": [
+        "--message"
+      ]
+    },
+    {
+      "names": [
+        "--writable"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

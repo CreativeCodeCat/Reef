@@ -1,0 +1,32 @@
+{
+  "options": [
+    {
+      "names": [
+        "--groups"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--userspec"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--skip-chdir"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

@@ -1,0 +1,62 @@
+{
+  "options": [
+    {
+      "names": [
+        "-c",
+        "--bytes"
+      ]
+    },
+    {
+      "names": [
+        "-m",
+        "--chars"
+      ]
+    },
+    {
+      "names": [
+        "-l",
+        "--lines"
+      ]
+    },
+    {
+      "names": [
+        "--debug"
+      ]
+    },
+    {
+      "names": [
+        "--files0-from"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-L",
+        "--max-line-length"
+      ]
+    },
+    {
+      "names": [
+        "-w",
+        "--words"
+      ]
+    },
+    {
+      "names": [
+        "--total"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

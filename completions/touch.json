@@ -1,0 +1,67 @@
+{
+  "options": [
+    {
+      "names": [
+        "-a"
+      ]
+    },
+    {
+      "names": [
+        "-c",
+        "--no-create"
+      ]
+    },
+    {
+      "names": [
+        "-d",
+        "--date"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-f"
+      ]
+    },
+    {
+      "names": [
+        "-h",
+        "--no-dereference"
+      ]
+    },
+    {
+      "names": [
+        "-m"
+      ]
+    },
+    {
+      "names": [
+        "-r",
+        "--reference"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-t"
+      ]
+    },
+    {
+      "names": [
+        "--time"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

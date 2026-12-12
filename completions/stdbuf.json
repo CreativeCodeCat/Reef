@@ -1,0 +1,36 @@
+{
+  "options": [
+    {
+      "names": [
+        "-i",
+        "--input"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-o",
+        "--output"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-e",
+        "--error"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

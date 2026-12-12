@@ -1,0 +1,34 @@
+{
+  "options": [
+    {
+      "names": [
+        "-d",
+        "--decode"
+      ]
+    },
+    {
+      "names": [
+        "-i",
+        "--ignore-garbage"
+      ]
+    },
+    {
+      "names": [
+        "-w",
+        "--wrap"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

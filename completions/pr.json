@@ -1,0 +1,162 @@
+{
+  "options": [
+    {
+      "names": [
+        "-COLS",
+        "--columns"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-a",
+        "--across"
+      ]
+    },
+    {
+      "names": [
+        "-c",
+        "--show-control-chars"
+      ]
+    },
+    {
+      "names": [
+        "-d",
+        "--double-space"
+      ]
+    },
+    {
+      "names": [
+        "-D",
+        "--date-format"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-e",
+        "--expand-tabs"
+      ]
+    },
+    {
+      "names": [
+        "-F",
+        "-f",
+        "--form-feed"
+      ]
+    },
+    {
+      "names": [
+        "-h",
+        "--header"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-i",
+        "--output-tabs"
+      ]
+    },
+    {
+      "names": [
+        "-J",
+        "--join-lines"
+      ]
+    },
+    {
+      "names": [
+        "-l",
+        "--length"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-m",
+        "--merge"
+      ]
+    },
+    {
+      "names": [
+        "-n",
+        "--number-lines"
+      ]
+    },
+    {
+      "names": [
+        "-N",
+        "--first-line-number"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-o",
+        "--indent"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-r",
+        "--no-file-warnings"
+      ]
+    },
+    {
+      "names": [
+        "-s",
+        "--separator"
+      ]
+    },
+    {
+      "names": [
+        "-S",
+        "--sep-string"
+      ]
+    },
+    {
+      "names": [
+        "-t",
+        "--omit-header"
+      ]
+    },
+    {
+      "names": [
+        "-T",
+        "--omit-pagination"
+      ]
+    },
+    {
+      "names": [
+        "-v",
+        "--show-nonprinting"
+      ]
+    },
+    {
+      "names": [
+        "-w",
+        "--width"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-W",
+        "--page-width"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

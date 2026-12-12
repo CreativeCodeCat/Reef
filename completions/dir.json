@@ -1,0 +1,340 @@
+{
+  "options": [
+    {
+      "names": [
+        "-a",
+        "--all"
+      ]
+    },
+    {
+      "names": [
+        "-A",
+        "--almost-all"
+      ]
+    },
+    {
+      "names": [
+        "--author"
+      ]
+    },
+    {
+      "names": [
+        "-b",
+        "--escape"
+      ]
+    },
+    {
+      "names": [
+        "--block-size"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-B",
+        "--ignore-backups"
+      ]
+    },
+    {
+      "names": [
+        "-c"
+      ]
+    },
+    {
+      "names": [
+        "-C"
+      ]
+    },
+    {
+      "names": [
+        "--color"
+      ]
+    },
+    {
+      "names": [
+        "-d",
+        "--directory"
+      ]
+    },
+    {
+      "names": [
+        "-D",
+        "--dired"
+      ]
+    },
+    {
+      "names": [
+        "-f"
+      ]
+    },
+    {
+      "names": [
+        "-F",
+        "--classify"
+      ]
+    },
+    {
+      "names": [
+        "--file-type"
+      ]
+    },
+    {
+      "names": [
+        "--format"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--full-time"
+      ]
+    },
+    {
+      "names": [
+        "-g"
+      ]
+    },
+    {
+      "names": [
+        "--group-directories-first"
+      ]
+    },
+    {
+      "names": [
+        "-G",
+        "--no-group"
+      ]
+    },
+    {
+      "names": [
+        "-h",
+        "--human-readable"
+      ]
+    },
+    {
+      "names": [
+        "--si"
+      ]
+    },
+    {
+      "names": [
+        "-H",
+        "--dereference-command-line"
+      ]
+    },
+    {
+      "names": [
+        "--dereference-command-line-symlink-to-dir"
+      ]
+    },
+    {
+      "names": [
+        "--hide"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--hyperlink"
+      ]
+    },
+    {
+      "names": [
+        "--indicator-style"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-i",
+        "--inode"
+      ]
+    },
+    {
+      "names": [
+        "-I",
+        "--ignore"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-k",
+        "--kibibytes"
+      ]
+    },
+    {
+      "names": [
+        "-l"
+      ]
+    },
+    {
+      "names": [
+        "-L",
+        "--dereference"
+      ]
+    },
+    {
+      "names": [
+        "-m"
+      ]
+    },
+    {
+      "names": [
+        "-n",
+        "--numeric-uid-gid"
+      ]
+    },
+    {
+      "names": [
+        "-N",
+        "--literal"
+      ]
+    },
+    {
+      "names": [
+        "-o"
+      ]
+    },
+    {
+      "names": [
+        "-p"
+      ]
+    },
+    {
+      "names": [
+        "-q",
+        "--hide-control-chars"
+      ]
+    },
+    {
+      "names": [
+        "--show-control-chars"
+      ]
+    },
+    {
+      "names": [
+        "-Q",
+        "--quote-name"
+      ]
+    },
+    {
+      "names": [
+        "--quoting-style"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-r",
+        "--reverse"
+      ]
+    },
+    {
+      "names": [
+        "-R",
+        "--recursive"
+      ]
+    },
+    {
+      "names": [
+        "-s",
+        "--size"
+      ]
+    },
+    {
+      "names": [
+        "-S"
+      ]
+    },
+    {
+      "names": [
+        "--sort"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--time"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--time-style"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-t"
+      ]
+    },
+    {
+      "names": [
+        "-T",
+        "--tabsize"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-u"
+      ]
+    },
+    {
+      "names": [
+        "-U"
+      ]
+    },
+    {
+      "names": [
+        "-v"
+      ]
+    },
+    {
+      "names": [
+        "-w",
+        "--width"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-x"
+      ]
+    },
+    {
+      "names": [
+        "-X"
+      ]
+    },
+    {
+      "names": [
+        "-Z",
+        "--context"
+      ]
+    },
+    {
+      "names": [
+        "--zero"
+      ]
+    },
+    {
+      "names": [
+        "-1"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

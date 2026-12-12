@@ -1,0 +1,60 @@
+{
+  "options": [
+    {
+      "names": [
+        "-b",
+        "--suffix-format"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-f",
+        "--prefix"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-k",
+        "--keep-files"
+      ]
+    },
+    {
+      "names": [
+        "--suppress-matched"
+      ]
+    },
+    {
+      "names": [
+        "-n",
+        "--digits"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-s",
+        "--quiet",
+        "--silent"
+      ]
+    },
+    {
+      "names": [
+        "-z",
+        "--elide-empty-files"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

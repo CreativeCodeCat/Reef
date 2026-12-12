@@ -1,0 +1,169 @@
+{
+  "options": [
+    {
+      "names": [
+        "-0",
+        "--null"
+      ]
+    },
+    {
+      "names": [
+        "-a",
+        "--all"
+      ]
+    },
+    {
+      "names": [
+        "-A",
+        "--apparent-size"
+      ]
+    },
+    {
+      "names": [
+        "-B",
+        "--block-size"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-b",
+        "--bytes"
+      ]
+    },
+    {
+      "names": [
+        "-c",
+        "--total"
+      ]
+    },
+    {
+      "names": [
+        "-D",
+        "--dereference-args"
+      ]
+    },
+    {
+      "names": [
+        "-d",
+        "--max-depth"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--files0-from"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-H"
+      ]
+    },
+    {
+      "names": [
+        "-h",
+        "--human-readable"
+      ]
+    },
+    {
+      "names": [
+        "--inodes"
+      ]
+    },
+    {
+      "names": [
+        "-k"
+      ]
+    },
+    {
+      "names": [
+        "-L",
+        "--dereference"
+      ]
+    },
+    {
+      "names": [
+        "-l",
+        "--count-links"
+      ]
+    },
+    {
+      "names": [
+        "-m"
+      ]
+    },
+    {
+      "names": [
+        "-P",
+        "--no-dereference"
+      ]
+    },
+    {
+      "names": [
+        "-S",
+        "--separate-dirs"
+      ]
+    },
+    {
+      "names": [
+        "--si"
+      ]
+    },
+    {
+      "names": [
+        "-s",
+        "--summarize"
+      ]
+    },
+    {
+      "names": [
+        "-t",
+        "--threshold"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--time"
+      ]
+    },
+    {
+      "names": [
+        "--time-style"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-X",
+        "--exclude-from"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--exclude"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-x",
+        "--one-file-system"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

@@ -1,0 +1,75 @@
+{
+  "options": [
+    {
+      "names": [
+        "-a",
+        "--all"
+      ]
+    },
+    {
+      "names": [
+        "-A",
+        "--all-labeled"
+      ]
+    },
+    {
+      "names": [
+        "-s",
+        "--kernel-name"
+      ]
+    },
+    {
+      "names": [
+        "-n",
+        "--nodename"
+      ]
+    },
+    {
+      "names": [
+        "-r",
+        "--kernel-release"
+      ]
+    },
+    {
+      "names": [
+        "-v",
+        "--kernel-version"
+      ]
+    },
+    {
+      "names": [
+        "-m",
+        "--machine"
+      ]
+    },
+    {
+      "names": [
+        "-p",
+        "--processor"
+      ]
+    },
+    {
+      "names": [
+        "-i",
+        "--hardware-platform"
+      ]
+    },
+    {
+      "names": [
+        "-o",
+        "--operating-system"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "none"
+}

@@ -1,0 +1,21 @@
+{
+  "options": [
+    {
+      "names": [
+        "-h",
+        "--exponents"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

@@ -1,0 +1,92 @@
+{
+  "options": [
+    {
+      "names": [
+        "-a",
+        "--algorithm"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--base64"
+      ]
+    },
+    {
+      "names": [
+        "-c",
+        "--check"
+      ]
+    },
+    {
+      "names": [
+        "-l",
+        "--length"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--raw"
+      ]
+    },
+    {
+      "names": [
+        "--tag"
+      ]
+    },
+    {
+      "names": [
+        "--untagged"
+      ]
+    },
+    {
+      "names": [
+        "-z",
+        "--zero"
+      ]
+    },
+    {
+      "names": [
+        "--ignore-missing"
+      ]
+    },
+    {
+      "names": [
+        "--quiet"
+      ]
+    },
+    {
+      "names": [
+        "--status"
+      ]
+    },
+    {
+      "names": [
+        "--strict"
+      ]
+    },
+    {
+      "names": [
+        "-w",
+        "--warn"
+      ]
+    },
+    {
+      "names": [
+        "--debug"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

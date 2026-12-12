@@ -1,0 +1,30 @@
+{
+  "options": [
+    {
+      "names": [
+        "-n"
+      ]
+    },
+    {
+      "names": [
+        "-e"
+      ]
+    },
+    {
+      "names": [
+        "-E"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

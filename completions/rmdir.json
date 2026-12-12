@@ -1,0 +1,32 @@
+{
+  "options": [
+    {
+      "names": [
+        "--ignore-fail-on-non-empty"
+      ]
+    },
+    {
+      "names": [
+        "-p",
+        "--parents"
+      ]
+    },
+    {
+      "names": [
+        "-v",
+        "--verbose"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

@@ -1,0 +1,51 @@
+{
+  "options": [
+    {
+      "names": [
+        "-d",
+        "--directory"
+      ]
+    },
+    {
+      "names": [
+        "-u",
+        "--dry-run"
+      ]
+    },
+    {
+      "names": [
+        "-q",
+        "--quiet"
+      ]
+    },
+    {
+      "names": [
+        "--suffix"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-p",
+        "--tmpdir"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-t"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

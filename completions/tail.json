@@ -1,0 +1,86 @@
+{
+  "options": [
+    {
+      "names": [
+        "-c",
+        "--bytes"
+      ]
+    },
+    {
+      "names": [
+        "--debug"
+      ]
+    },
+    {
+      "names": [
+        "-f",
+        "--follow"
+      ]
+    },
+    {
+      "names": [
+        "-F"
+      ]
+    },
+    {
+      "names": [
+        "-n",
+        "--lines"
+      ]
+    },
+    {
+      "names": [
+        "--max-unchanged-stats"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--pid"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-q",
+        "--quiet",
+        "--silent"
+      ]
+    },
+    {
+      "names": [
+        "--retry"
+      ]
+    },
+    {
+      "names": [
+        "-s",
+        "--sleep-interval"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-v",
+        "--verbose"
+      ]
+    },
+    {
+      "names": [
+        "-z",
+        "--zero-terminated"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

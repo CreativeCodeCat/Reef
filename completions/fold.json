@@ -1,0 +1,40 @@
+{
+  "options": [
+    {
+      "names": [
+        "-b",
+        "--bytes"
+      ]
+    },
+    {
+      "names": [
+        "-c",
+        "--characters"
+      ]
+    },
+    {
+      "names": [
+        "-s",
+        "--spaces"
+      ]
+    },
+    {
+      "names": [
+        "-w",
+        "--width"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

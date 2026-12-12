@@ -1,0 +1,46 @@
+{
+  "options": [
+    {
+      "names": [
+        "-c",
+        "--bytes"
+      ]
+    },
+    {
+      "names": [
+        "-n",
+        "--lines"
+      ]
+    },
+    {
+      "names": [
+        "-q",
+        "--quiet",
+        "--silent"
+      ]
+    },
+    {
+      "names": [
+        "-v",
+        "--verbose"
+      ]
+    },
+    {
+      "names": [
+        "-z",
+        "--zero-terminated"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

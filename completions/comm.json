@@ -1,0 +1,57 @@
+{
+  "options": [
+    {
+      "names": [
+        "-1"
+      ]
+    },
+    {
+      "names": [
+        "-2"
+      ]
+    },
+    {
+      "names": [
+        "-3"
+      ]
+    },
+    {
+      "names": [
+        "--check-order"
+      ]
+    },
+    {
+      "names": [
+        "--nocheck-order"
+      ]
+    },
+    {
+      "names": [
+        "--output-delimiter"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--total"
+      ]
+    },
+    {
+      "names": [
+        "-z",
+        "--zero-terminated"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

@@ -1,0 +1,89 @@
+{
+  "options": [
+    {
+      "names": [
+        "-a",
+        "--all"
+      ]
+    },
+    {
+      "names": [
+        "-g",
+        "--save"
+      ]
+    },
+    {
+      "names": [
+        "-F",
+        "--file"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    },
+    {
+      "names": [
+        "-cbreak"
+      ]
+    },
+    {
+      "names": [
+        "-cooked"
+      ]
+    },
+    {
+      "names": [
+        "-evenp"
+      ]
+    },
+    {
+      "names": [
+        "-litout"
+      ]
+    },
+    {
+      "names": [
+        "-nl"
+      ]
+    },
+    {
+      "names": [
+        "-oddp"
+      ]
+    },
+    {
+      "names": [
+        "-pass8"
+      ]
+    },
+    {
+      "names": [
+        "-inlcr"
+      ]
+    },
+    {
+      "names": [
+        "-isig"
+      ]
+    },
+    {
+      "names": [
+        "-raw"
+      ]
+    },
+    {
+      "names": [
+        "-ixoff"
+      ]
+    }
+  ],
+  "args": "files"
+}

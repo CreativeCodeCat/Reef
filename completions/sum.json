@@ -1,0 +1,26 @@
+{
+  "options": [
+    {
+      "names": [
+        "-r"
+      ]
+    },
+    {
+      "names": [
+        "-s",
+        "--sysv"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

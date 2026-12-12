@@ -1,0 +1,63 @@
+{
+  "options": [
+    {
+      "names": [
+        "-f",
+        "--canonicalize"
+      ]
+    },
+    {
+      "names": [
+        "-e",
+        "--canonicalize-existing"
+      ]
+    },
+    {
+      "names": [
+        "-m",
+        "--canonicalize-missing"
+      ]
+    },
+    {
+      "names": [
+        "-n",
+        "--no-newline"
+      ]
+    },
+    {
+      "names": [
+        "-q",
+        "--quiet"
+      ]
+    },
+    {
+      "names": [
+        "-s",
+        "--silent"
+      ]
+    },
+    {
+      "names": [
+        "-v",
+        "--verbose"
+      ]
+    },
+    {
+      "names": [
+        "-z",
+        "--zero"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

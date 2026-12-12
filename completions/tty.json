@@ -1,0 +1,22 @@
+{
+  "options": [
+    {
+      "names": [
+        "-s",
+        "--silent",
+        "--quiet"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "none"
+}

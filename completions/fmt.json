@@ -1,0 +1,60 @@
+{
+  "options": [
+    {
+      "names": [
+        "-c",
+        "--crown-margin"
+      ]
+    },
+    {
+      "names": [
+        "-p",
+        "--prefix"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-s",
+        "--split-only"
+      ]
+    },
+    {
+      "names": [
+        "-t",
+        "--tagged-paragraph"
+      ]
+    },
+    {
+      "names": [
+        "-u",
+        "--uniform-spacing"
+      ]
+    },
+    {
+      "names": [
+        "-w",
+        "--width"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-g",
+        "--goal"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

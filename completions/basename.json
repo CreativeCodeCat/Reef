@@ -1,0 +1,34 @@
+{
+  "options": [
+    {
+      "names": [
+        "-a",
+        "--multiple"
+      ]
+    },
+    {
+      "names": [
+        "-s",
+        "--suffix"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-z",
+        "--zero"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

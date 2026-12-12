@@ -1,0 +1,90 @@
+{
+  "options": [
+    {
+      "names": [
+        "-b",
+        "--bytes"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-c",
+        "--characters"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--complement"
+      ]
+    },
+    {
+      "names": [
+        "-d",
+        "--delimiter"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-f",
+        "--fields"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-F"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-n",
+        "--no-partial"
+      ]
+    },
+    {
+      "names": [
+        "-O",
+        "--output-delimiter"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-s",
+        "--only-delimited"
+      ]
+    },
+    {
+      "names": [
+        "-w",
+        "--whitespace-delimited"
+      ]
+    },
+    {
+      "names": [
+        "-z",
+        "--zero-terminated"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    },
+    {
+      "names": [
+        "-M"
+      ]
+    }
+  ],
+  "args": "files"
+}

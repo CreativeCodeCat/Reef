@@ -1,0 +1,106 @@
+{
+  "options": [
+    {
+      "names": [
+        "-a",
+        "--suffix-length"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--additional-suffix"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-b",
+        "--bytes"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-C",
+        "--line-bytes"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-d"
+      ]
+    },
+    {
+      "names": [
+        "--numeric-suffixes"
+      ]
+    },
+    {
+      "names": [
+        "-x"
+      ]
+    },
+    {
+      "names": [
+        "--hex-suffixes"
+      ]
+    },
+    {
+      "names": [
+        "-e",
+        "--elide-empty-files"
+      ]
+    },
+    {
+      "names": [
+        "--filter"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-l",
+        "--lines"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-n",
+        "--number"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-t",
+        "--separator"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-u",
+        "--unbuffered"
+      ]
+    },
+    {
+      "names": [
+        "--verbose"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

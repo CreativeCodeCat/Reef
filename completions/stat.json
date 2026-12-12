@@ -1,0 +1,52 @@
+{
+  "options": [
+    {
+      "names": [
+        "-L",
+        "--dereference"
+      ]
+    },
+    {
+      "names": [
+        "-f",
+        "--file-system"
+      ]
+    },
+    {
+      "names": [
+        "--cached"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-c",
+        "--format"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--printf"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-t",
+        "--terse"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

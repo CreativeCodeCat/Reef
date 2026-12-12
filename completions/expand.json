@@ -1,0 +1,28 @@
+{
+  "options": [
+    {
+      "names": [
+        "-i",
+        "--initial"
+      ]
+    },
+    {
+      "names": [
+        "-t",
+        "--tabs"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

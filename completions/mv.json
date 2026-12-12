@@ -1,0 +1,105 @@
+{
+  "options": [
+    {
+      "names": [
+        "--backup"
+      ]
+    },
+    {
+      "names": [
+        "-b"
+      ]
+    },
+    {
+      "names": [
+        "--debug"
+      ]
+    },
+    {
+      "names": [
+        "--exchange"
+      ]
+    },
+    {
+      "names": [
+        "-f",
+        "--force"
+      ]
+    },
+    {
+      "names": [
+        "-i",
+        "--interactive"
+      ]
+    },
+    {
+      "names": [
+        "-n",
+        "--no-clobber"
+      ]
+    },
+    {
+      "names": [
+        "--no-copy"
+      ]
+    },
+    {
+      "names": [
+        "--strip-trailing-slashes"
+      ]
+    },
+    {
+      "names": [
+        "-S",
+        "--suffix"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-t",
+        "--target-directory"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-T",
+        "--no-target-directory"
+      ]
+    },
+    {
+      "names": [
+        "--update"
+      ]
+    },
+    {
+      "names": [
+        "-u"
+      ]
+    },
+    {
+      "names": [
+        "-v",
+        "--verbose"
+      ]
+    },
+    {
+      "names": [
+        "-Z",
+        "--context"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

@@ -1,0 +1,70 @@
+{
+  "options": [
+    {
+      "names": [
+        "-f",
+        "--force"
+      ]
+    },
+    {
+      "names": [
+        "-i"
+      ]
+    },
+    {
+      "names": [
+        "-I"
+      ]
+    },
+    {
+      "names": [
+        "--interactive"
+      ]
+    },
+    {
+      "names": [
+        "--one-file-system"
+      ]
+    },
+    {
+      "names": [
+        "--no-preserve-root"
+      ]
+    },
+    {
+      "names": [
+        "--preserve-root"
+      ]
+    },
+    {
+      "names": [
+        "-r",
+        "-R",
+        "--recursive"
+      ]
+    },
+    {
+      "names": [
+        "-d",
+        "--dir"
+      ]
+    },
+    {
+      "names": [
+        "-v",
+        "--verbose"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

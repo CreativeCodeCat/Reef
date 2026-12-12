@@ -1,0 +1,65 @@
+{
+  "options": [
+    {
+      "names": [
+        "-l"
+      ]
+    },
+    {
+      "names": [
+        "-b"
+      ]
+    },
+    {
+      "names": [
+        "-h"
+      ]
+    },
+    {
+      "names": [
+        "-p"
+      ]
+    },
+    {
+      "names": [
+        "-s"
+      ]
+    },
+    {
+      "names": [
+        "-f"
+      ]
+    },
+    {
+      "names": [
+        "-w"
+      ]
+    },
+    {
+      "names": [
+        "-i"
+      ]
+    },
+    {
+      "names": [
+        "-q"
+      ]
+    },
+    {
+      "names": [
+        "--lookup"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

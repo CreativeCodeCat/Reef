@@ -1,0 +1,90 @@
+{
+  "options": [
+    {
+      "names": [
+        "-a"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-e"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-i",
+        "--ignore-case"
+      ]
+    },
+    {
+      "names": [
+        "-j"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-o"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-t"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-v"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-1"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-2"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--check-order"
+      ]
+    },
+    {
+      "names": [
+        "--nocheck-order"
+      ]
+    },
+    {
+      "names": [
+        "--header"
+      ]
+    },
+    {
+      "names": [
+        "-z",
+        "--zero-terminated"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

@@ -1,0 +1,91 @@
+{
+  "options": [
+    {
+      "names": [
+        "-b",
+        "--body-numbering"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-d",
+        "--section-delimiter"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-f",
+        "--footer-numbering"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-h",
+        "--header-numbering"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-i",
+        "--line-increment"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-l",
+        "--join-blank-lines"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-n",
+        "--number-format"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-p",
+        "--no-renumber"
+      ]
+    },
+    {
+      "names": [
+        "-s",
+        "--number-separator"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-v",
+        "--starting-line-number"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-w",
+        "--number-width"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

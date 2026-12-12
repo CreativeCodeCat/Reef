@@ -1,0 +1,79 @@
+{
+  "options": [
+    {
+      "names": [
+        "--base64"
+      ]
+    },
+    {
+      "names": [
+        "--base64url"
+      ]
+    },
+    {
+      "names": [
+        "--base58"
+      ]
+    },
+    {
+      "names": [
+        "--base32"
+      ]
+    },
+    {
+      "names": [
+        "--base32hex"
+      ]
+    },
+    {
+      "names": [
+        "--base16"
+      ]
+    },
+    {
+      "names": [
+        "--base2msbf"
+      ]
+    },
+    {
+      "names": [
+        "--base2lsbf"
+      ]
+    },
+    {
+      "names": [
+        "-d",
+        "--decode"
+      ]
+    },
+    {
+      "names": [
+        "-i",
+        "--ignore-garbage"
+      ]
+    },
+    {
+      "names": [
+        "-w",
+        "--wrap"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--z85"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

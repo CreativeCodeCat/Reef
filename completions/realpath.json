@@ -1,0 +1,76 @@
+{
+  "options": [
+    {
+      "names": [
+        "-E",
+        "--canonicalize"
+      ]
+    },
+    {
+      "names": [
+        "-e",
+        "--canonicalize-existing"
+      ]
+    },
+    {
+      "names": [
+        "-m",
+        "--canonicalize-missing"
+      ]
+    },
+    {
+      "names": [
+        "-L",
+        "--logical"
+      ]
+    },
+    {
+      "names": [
+        "-P",
+        "--physical"
+      ]
+    },
+    {
+      "names": [
+        "-q",
+        "--quiet"
+      ]
+    },
+    {
+      "names": [
+        "--relative-to"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--relative-base"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-s",
+        "--strip",
+        "--no-symlinks"
+      ]
+    },
+    {
+      "names": [
+        "-z",
+        "--zero"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

@@ -1,0 +1,122 @@
+{
+  "options": [
+    {
+      "names": [
+        "-A",
+        "--address-radix"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--endian"
+      ]
+    },
+    {
+      "names": [
+        "-j",
+        "--skip-bytes"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-N",
+        "--read-bytes"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-S",
+        "--strings"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-t",
+        "--format"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-v",
+        "--output-duplicates"
+      ]
+    },
+    {
+      "names": [
+        "-w",
+        "--width"
+      ]
+    },
+    {
+      "names": [
+        "--traditional"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    },
+    {
+      "names": [
+        "-a"
+      ]
+    },
+    {
+      "names": [
+        "-b"
+      ]
+    },
+    {
+      "names": [
+        "-c"
+      ]
+    },
+    {
+      "names": [
+        "-d"
+      ]
+    },
+    {
+      "names": [
+        "-f"
+      ]
+    },
+    {
+      "names": [
+        "-i"
+      ]
+    },
+    {
+      "names": [
+        "-l"
+      ]
+    },
+    {
+      "names": [
+        "-o"
+      ]
+    },
+    {
+      "names": [
+        "-s"
+      ]
+    },
+    {
+      "names": [
+        "-x"
+      ]
+    }
+  ],
+  "args": "files"
+}

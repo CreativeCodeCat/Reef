@@ -1,0 +1,60 @@
+{
+  "options": [
+    {
+      "names": [
+        "-e",
+        "--echo"
+      ]
+    },
+    {
+      "names": [
+        "-i",
+        "--input-range"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-n",
+        "--head-count"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-o",
+        "--output"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--random-source"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-r",
+        "--repeat"
+      ]
+    },
+    {
+      "names": [
+        "-z",
+        "--zero-terminated"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

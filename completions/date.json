@@ -1,0 +1,78 @@
+{
+  "options": [
+    {
+      "names": [
+        "-d",
+        "--date"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "--debug"
+      ]
+    },
+    {
+      "names": [
+        "-f",
+        "--file"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-I",
+        "--iso-8601"
+      ]
+    },
+    {
+      "names": [
+        "--resolution"
+      ]
+    },
+    {
+      "names": [
+        "-R",
+        "--rfc-email"
+      ]
+    },
+    {
+      "names": [
+        "--rfc-3339"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-r",
+        "--reference"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-s",
+        "--set"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-u",
+        "--utc",
+        "--universal"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}

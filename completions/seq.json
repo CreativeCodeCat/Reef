@@ -1,0 +1,35 @@
+{
+  "options": [
+    {
+      "names": [
+        "-f",
+        "--format"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-s",
+        "--separator"
+      ],
+      "value": "none"
+    },
+    {
+      "names": [
+        "-w",
+        "--equal-width"
+      ]
+    },
+    {
+      "names": [
+        "--help"
+      ]
+    },
+    {
+      "names": [
+        "--version"
+      ]
+    }
+  ],
+  "args": "files"
+}
