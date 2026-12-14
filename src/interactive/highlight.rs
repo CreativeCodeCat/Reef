@@ -175,6 +175,17 @@ pub(crate) fn known(shell: &Shell) -> Known {
     }
 }
 
+/// Whether a command word can be run. A word with a slash names a file
+/// directly (`./build.sh`, `/usr/bin/env`), so it can be run when that file
+/// is executable. Any other word is looked up in `known`.
+pub(crate) fn runnable(known: &Known, word: &[u8]) -> bool {
+    if word.contains(&b'/') {
+        sys::fs::stat_path(word).is_ok_and(|s| s.is_regular_file() && s.is_executable())
+    } else {
+        known.names.contains(word)
+    }
+}
+
 fn subcommand_names(shell: &Shell) -> ShellMap<Vec<u8>, ShellSet<Vec<u8>>> {
     let user = manifest::user_dir(shell);
     let mut map: ShellMap<Vec<u8>, ShellSet<Vec<u8>>> = ShellMap::default();
@@ -374,6 +385,26 @@ mod tests {
         let known = known_set(&["ls"]);
         assert_eq!(show(b"ls -l", &known), b"[g:ls] [o:-l]");
         assert_eq!(show(b"nope -l", &known), b"[r:nope] [o:-l]");
+    }
+
+    #[test]
+    fn command_given_as_a_path_is_green_when_it_is_executable() {
+        use crate::sys::test_support::run_trace;
+        use crate::trace_entries;
+
+        let known = Known::default();
+        run_trace(
+            trace_entries![
+                stat(str(b"./build.sh"), any) -> stat_file(0o755),
+                stat(str(b"./notes.txt"), any) -> stat_file(0o644),
+                stat(str(b"./missing"), any) -> err(sys::constants::ENOENT),
+            ],
+            || {
+                assert!(runnable(&known, b"./build.sh"));
+                assert!(!runnable(&known, b"./notes.txt"));
+                assert!(!runnable(&known, b"./missing"));
+            },
+        );
     }
 
     #[test]

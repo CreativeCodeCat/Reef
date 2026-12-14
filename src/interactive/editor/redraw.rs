@@ -619,7 +619,7 @@ impl DrawAnchor {
         match &self.known {
             Some(known) => highlight::marks(
                 line,
-                &|name| known.names.contains(name),
+                &|name| highlight::runnable(known, name),
                 &|path| crate::sys::fs::stat_path(path).is_ok(),
                 &|command, word| {
                     known
